@@ -6,6 +6,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { added, addStory, AddError, coverOf, goodLies } from './lib/add.js';
+import { countPlay, createDare, dare, DareError } from './lib/dare.js';
 import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
 import { spend } from './lib/store.js';
@@ -36,6 +37,7 @@ const warn = (what, e) => console.warn(`${what}: ${e.message}${e.detail ? ` ${e.
 class Bad extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 async function body(req) {
+  req.setEncoding('utf8'); // a Hindi letter can be split between two chunks
   let s = '';
   for await (const c of req) { s += c; if (s.length > 4000) throw new Bad(413, 'Too much text'); }
   try { return JSON.parse(s || '{}') ?? {}; } catch { throw new Bad(400, 'Not valid JSON'); }
@@ -51,6 +53,19 @@ async function chooseLies(story, fresh) {
     await Promise.all(lies.map((l) => sarvam.speak({ text: l.text, tone: story.lines[l.line].tone }, story.lang, voice)));
     return { lies, source: 'fresh' };
   } catch (e) { warn('Fresh lies failed, using prepared ones', e); return { lies: prepared, source: 'prepared' }; }
+}
+
+const find = async (id) => stories.find((s) => s.id === id) ?? await added(String(id));
+
+/** The ten-second taste: one line, from the recorded tales. The first is always a lie in English, later ones may be true. */
+function quickRound(first) {
+  const any = (list) => list[Math.floor(Math.random() * list.length)];
+  const story = any(first ? stories.filter((s) => s.lang === 'en-IN') : stories);
+  const lie = any(story.lies);
+  const one = { ...story, lines: [story.lines[lie.line]] };
+  const id = randomUUID();
+  rounds.set(id, { born: Date.now(), story: one, round: newRound(one, first || Math.random() < 0.6 ? [{ line: 0, text: lie.text }] : []) });
+  return { id, lang: story.lang, page: [one.lines[0].text], story: card(story) };
 }
 
 async function sendVoice(res, line, lang) {
@@ -103,19 +118,41 @@ async function api(req, res, path) {
     if (!line?.text) throw new Bad(404, 'No such line');
     return sendVoice(res, line, path[1]);
   }
+  if (path[0] === 'dares' && req.method === 'GET') {
+    const mine = (new URL(req.url, 'http://x').searchParams.get('mine') ?? '').split(',').slice(0, 10);
+    const list = await Promise.all(mine.map(async (id) => { const d = dare(id); return d && { id, title: (await find(d.storyId))?.title, plays: d.plays, fooled: d.fooled }; }));
+    return send(res, 200, { dares: list.filter((d) => d?.title) });
+  }
+  if (path[0] === 'dares' && req.method === 'POST') {
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') throw new Bad(403, 'Make challenges from the Jhooth page.');
+    if (!sarvam.hasKey()) throw new Bad(503, 'Making a challenge needs the Sarvam connection, which is off.');
+    const { storyId, lies } = await body(req);
+    const story = await find(storyId);
+    if (!story) throw new Bad(404, 'No such story');
+    if (!allow('dare', ip, 15, 600_000) || !allow('dare', 'everyone', 400, 86_400_000)) throw new Bad(429, 'Too many challenges. Wait a few minutes and try again.');
+    try { return send(res, 201, { id: await createDare(story, lies, reactions[story.lang].voice) }); }
+    catch (e) {
+      if (e instanceof DareError) return send(res, 422, { error: e.message, line: e.line });
+      warn('Making a challenge failed', e);
+      throw new Bad(502, 'The narrator could not learn your lies just now. Try again in a minute.');
+    }
+  }
   if (path[0] !== 'rounds') throw new Bad(404, 'Not found');
   if (!path[1]) {
     if (req.method !== 'POST') throw new Bad(405, 'Use POST');
     if (!allow('round', ip, 40, 600_000)) throw new Bad(429, 'Too many rounds. Wait a few minutes and try again.');
-    const { storyId, fresh } = await body(req);
-    const story = stories.find((s) => s.id === storyId) ?? await added(String(storyId));
+    const { storyId, fresh, quick, dare: dareId } = await body(req);
+    if (quick) return send(res, 201, quickRound(quick === 1));
+    const trap = dareId === undefined ? null : dare(String(dareId));
+    if (dareId !== undefined && !trap) throw new Bad(404, 'This challenge is not here any more. Choose a tale below.');
+    const story = await find(trap?.storyId ?? storyId);
     if (!story) throw new Bad(404, 'No such story');
     const id = randomUUID();
-    const useFresh = fresh === true && allow('fresh', ip, 8, 600_000) && allow('fresh', 'everyone', 300, 86_400_000);
-    const entry = { born: Date.now(), story, round: null };
-    entry.ready = chooseLies(story, useFresh).then(({ lies, source }) => { entry.round = newRound(story, lies); entry.source = source; });
+    const useFresh = !trap && fresh === true && allow('fresh', ip, 8, 600_000) && allow('fresh', 'everyone', 300, 86_400_000);
+    const entry = { born: Date.now(), story, round: null, dare: trap && dareId };
+    entry.ready = (trap ? Promise.resolve({ lies: trap.lies, source: 'friend' }) : chooseLies(story, useFresh)).then(({ lies, source }) => { entry.round = newRound(story, lies); entry.source = source; });
     rounds.set(id, entry);
-    return send(res, 201, { id, lang: story.lang, title: story.title, page: story.lines.map((l) => l.text), lies: LIES_PER_ROUND });
+    return send(res, 201, { id, lang: story.lang, title: story.title, page: story.lines.map((l) => l.text), lies: LIES_PER_ROUND, story: card(story) });
   }
   const entry = rounds.get(path[1]);
   if (!entry) throw new Bad(404, 'This round has ended. Start a new one.');
@@ -168,11 +205,16 @@ async function api(req, res, path) {
     const verdict = settle(round, target, claim, p);
     return send(res, 200, { ...verdict, heard: claim, judge, resume: round.resume, score: round.score });
   }
-  if (path[2] === 'finish') { entry.over = true; return send(res, 200, { lies: reveal(round), score: round.score }); }
+  if (path[2] === 'finish') {
+    const lies = reveal(round);
+    if (entry.dare && !entry.over) countPlay(entry.dare, lies.some((l) => !l.caught));
+    entry.over = true;
+    return send(res, 200, { lies, score: round.score });
+  }
   throw new Bad(404, 'Not found');
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const SAFE = {
   'Content-Security-Policy': "default-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',

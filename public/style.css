@@ -60,10 +60,23 @@ body:not([data-screen=home], [data-screen=add]) #music { display: none; }
 #crow.bite img { animation: bite .38s ease-in; }
 @keyframes bite { 40% { transform: rotate(-9deg); } 72% { transform: rotate(24deg) translateX(8%); } }
 label { font-weight: 700; }
-#claim, #link, #text, #file { display: block; width: 100%; font: 1.25rem/1.4 Mukta, sans-serif; color: var(--indigo); background: var(--paper); border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem .9rem; margin-top: .4rem; }
+#claim, #link, #text, #file, #dareLink, #lieLines textarea { display: block; width: 100%; font: 1.25rem/1.4 Mukta, sans-serif; color: var(--indigo); background: var(--paper); border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem .9rem; margin-top: .4rem; }
 #pakka form { margin-top: 1.25rem; }
 #addForm label { display: block; margin-top: 1rem; }
 #text { resize: vertical; }
+#home .row { margin-bottom: 1.25rem; }
+#quickLine { font-size: 1.5rem; line-height: 1.4; min-height: 4.2em; margin: .75rem 0 0; }
+#lieLines textarea { resize: none; field-sizing: content; border-color: var(--line); }
+#lieLines textarea:focus { border-color: var(--indigo); }
+#lieLines .changed, #lieLines .changed:focus { border-color: var(--rani); }
+#lieCount { font-weight: 700; margin: 1rem 0 0; }
+#dareLies { display: grid; gap: .6rem; margin-bottom: 1.25rem; }
+#dareLies button { text-align: left; font-weight: 400; }
+#dareLies button::before { content: ""; display: inline-block; border: .45em solid transparent; border-left: .7em solid var(--rani); border-right: 0; margin-right: .6em; }
+#traps ul { list-style: none; margin: 0; padding: 0; }
+#traps li { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; padding: .7rem 0; border-top: 3px solid var(--line); }
+#traps span { font-size: 1rem; }
+#traps button { grid-area: 1 / 2 / 3 / 3; }
 #adding { font-weight: 700; margin: 1rem 0 0; }
 a { color: var(--rani); }
 dl { margin: 1rem 0; }

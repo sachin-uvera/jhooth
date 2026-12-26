@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jhooth: the audiobook that lies to you</title>
 <meta name="description" content="Read a short tale, then catch the narrator's three lies.">
+<meta property="og:title" content="Can you catch the lies?">
+<meta property="og:description" content="Read a short tale. The narrator reads it back with three lies inside. Shout Jhooth!">
+<meta property="og:image" content="https://jhooth-production.up.railway.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d1466">
 <link rel="icon" href="/crow.svg">
 <link rel="stylesheet" href="/style.css">
@@ -22,14 +26,22 @@
   <section id="home">
     <h1 lang="hi">झूठ</h1>
     <p class="hook">This audiobook will lie to you three times. Catch it.</p>
+    <div class="row">
+      <button class="main" id="quickStart">Catch a lie in 10 seconds</button>
+      <button id="lieStart">Lie to a friend</button>
+    </div>
     <ol class="how">
       <li>Read a short tale before it vanishes.</li>
       <li>Listen to the narrator read it back.</li>
       <li>Hear a lie? Shout <b>“Jhooth!”</b> or hit the crow.</li>
     </ol>
-    <h2>Choose a tale</h2>
+    <h2 id="choose" tabindex="-1">Choose a tale</h2>
     <div id="stories"></div>
     <label class="check"><input type="checkbox" id="fresh"> <span>Write brand-new lies for this round</span></label>
+    <div id="traps" hidden>
+      <h2>Your challenges</h2>
+      <ul></ul>
+    </div>
     <p class="small">The narrator is an AI voice. In voice mode, your speech goes to Sarvam to be turned into text. This app doesn't save the audio.</p>
   </section>
 
@@ -47,13 +59,50 @@
       <textarea id="text" rows="5" maxlength="12000"></textarea>
       <label for="file">Or a PDF, JPG or PNG, up to 8 MB</label>
       <input id="file" type="file" accept="application/pdf,image/jpeg,image/png">
-      <p class="small">Add only stories you may use. The text or file goes to Sarvam, which shortens the story and may keep uploaded files for about a week. Added stories appear in this browser only.</p>
+      <p class="small">Add only stories you may use. The text or file goes to Sarvam, which shortens the story and may keep uploaded files for about a week. Added stories appear in this browser only, unless you share a challenge made from one.</p>
       <div class="row"><button class="main" id="addButton">Add story</button><button type="button" id="addBack">Back</button></div>
       <p id="adding" role="status"></p>
     </form>
   </section>
 
+  <section id="quick" hidden>
+    <h2 id="quickTitle" tabindex="-1"></h2>
+    <p id="quickLine"></p>
+    <div class="row" id="quickAsk" hidden>
+      <button class="main" id="quickLie">Jhooth! That’s a lie</button>
+      <button id="quickTrue">That’s true</button>
+    </div>
+    <div id="quickAnswer" hidden>
+      <dl><dt>The page says</dt><dd id="qPage"></dd><dt>The narrator said</dt><dd id="qSpoken"></dd></dl>
+      <div class="row">
+        <button class="main" id="quickTale">Play the whole tale</button>
+        <button id="quickMore">Try another line</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lie" hidden>
+    <h2 id="lieTitle" tabindex="-1">Now you lie</h2>
+    <p class="hook">Change one detail in three lines. The narrator will tell your lies to a friend.</p>
+    <form id="lieForm">
+      <div id="lieLines"></div>
+      <p id="lieCount" role="status"></p>
+      <div class="row"><button class="main" id="lieSend">Set the trap</button><button type="button" id="lieBack">Back</button></div>
+      <p class="small">Keep it friendly and leave out real people. Sarvam checks your lines and speaks them. Anyone with the link can play.</p>
+    </form>
+  </section>
+
+  <section id="dare" hidden>
+    <h2 id="dareTitle" tabindex="-1">Your trap is set</h2>
+    <p>Hear the narrator tell your lies:</p>
+    <div id="dareLies"></div>
+    <label for="dareLink">Challenge link</label>
+    <input id="dareLink" readonly>
+    <div class="row"><button class="main" id="dareShare">Send it to a friend</button><button id="dareHome">Choose another tale</button></div>
+  </section>
+
   <section id="read" hidden>
+    <p class="hook" id="dared" hidden>A friend hid three lies in this tale. Can you catch them all?</p>
     <h2 id="title" tabindex="-1"></h2>
     <div id="page"></div>
     <p class="small" id="credit" hidden></p>
@@ -99,7 +148,9 @@
     <p id="revealScore"></p>
     <ul id="lies"></ul>
     <div class="row">
-      <button class="main" id="again">Play this tale again</button>
+      <button class="main" id="lieNext">Now you lie to a friend</button>
+      <button id="shareScore">Share my result</button>
+      <button id="again">Play this tale again</button>
       <button id="other">Choose another tale</button>
     </div>
   </section>

@@ -2,9 +2,9 @@ import { music, musicButton } from '/music.js';
 import { focus, place, scene, thumb } from '/puzzle.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['home', 'add', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
+const SCREENS = ['home', 'add', 'quick', 'lie', 'dare', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
 const player = new Audio();
-let game = null, stories = [], live = false, mic = null, playToken = 0;
+let game = null, stories = [], live = false, mic = null, playToken = 0, lying = false;
 
 const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b)/i;
 // While someone talks, झूठ is often first heard as जो, जोर, चूट or "Juk". Only trusted while the narrator is on hold for them.
@@ -24,7 +24,7 @@ async function call(path, data) {
   try { res = await fetch(`/api/${path}`, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); }
   catch { throw new Error('No connection. Check your internet, then try again.'); }
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? 'Something went wrong. Try again.');
+  if (!res.ok) throw Object.assign(new Error(out.error ?? 'Something went wrong. Try again.'), { line: out.line });
   return out;
 }
 const guard = (fn) => async (...a) => { try { notice(); await fn(...a); } catch (e) { notice(e.message); } };
@@ -164,16 +164,18 @@ function heard({ type, text }) {
 }
 
 /* ---- The game ---- */
-async function choose(story) {
+async function choose(story, dare) {
   const fresh = $('fresh').checked;
   music(false);
-  const r = await call('rounds', { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
+  const r = await call('rounds', dare ? { dare } : { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
   room = 0.01; fussy = 1;
-  game = { ...r, story, line: 0, phase: 'reading', lineStart: 0 };
+  story = r.story;
+  game = { ...r, dare, line: 0, phase: 'reading', lineStart: 0 };
   $('title').textContent = r.title;
   $('title').lang = $('page').lang = r.lang.slice(0, 2);
   $('page').replaceChildren(...r.page.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
   $('beads').replaceChildren(...r.page.map(() => document.createElement('i')));
+  $('dared').hidden = !dare;
   $('voice').hidden = !live;
   $('tap').classList.toggle('main', !live);
   score({ you: 0, narrator: 0 });
@@ -308,6 +310,9 @@ async function finish() {
     add('span', `Narrator: ${l.spoken}`); add('span', `Page: ${l.page}`);
     return li;
   }));
+  $('lieNext').hidden = !live;
+  $('again').classList.toggle('main', !live);
+  game.caught = n;
   focus();
   show('reveal', 'revealTitle');
 }
@@ -319,12 +324,135 @@ $('claimForm').onsubmit = (e) => { e.preventDefault(); claim(false); };
 $('withdraw').onclick = () => claim(true);
 $('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return game.next < game.story.count ? proceed() : finish(); } });
 $('open').onclick = guard(finish);
-$('again').onclick = guard(() => { hush(); return choose(game.story); });
-$('other').onclick = () => { hush(); notice(); scene(game.story.art, 'whole'); show('home'); };
+$('again').onclick = guard(() => { hush(); return choose(game.story, game.dare); });
+$('other').onclick = () => goHome();
 addEventListener('keydown', (e) => {
   if (e.code === 'Space' && game?.phase === 'listening' && !document.activeElement.matches('button')) { e.preventDefault(); object(); }
 });
 addEventListener('pagehide', closeMic);
+
+async function goHome() {
+  hush(); notice(); lying = false;
+  $('choose').textContent = 'Choose a tale';
+  history.replaceState(null, '', '/');
+  if (game) scene(game.story.art, 'whole');
+  show('home');
+  await traps().catch(() => {});
+}
+
+/* ---- Ten seconds: one line, one answer ---- */
+let tries = 0;
+const quick = guard(async () => {
+  hush(); music(false); unlockSound();
+  const r = await call('rounds', { quick: ++tries });
+  const g = game = { ...r, phase: 'quick', lineStart: 0 };
+  $('quickTitle').textContent = 'Read this. It vanishes in 4 seconds.';
+  $('quickLine').textContent = r.page[0];
+  $('quickLine').lang = $('quickAnswer').querySelector('dl').lang = r.lang.slice(0, 2);
+  $('quickAsk').hidden = $('quickAnswer').hidden = true;
+  $('quickLine').hidden = false;
+  scene(r.story.art, 'playing', 1);
+  show('quick', 'quickTitle');
+  await new Promise((done) => setTimeout(done, 4000));
+  if (game !== g) return;
+  $('quickLine').textContent = '';
+  $('quickTitle').textContent = 'Is the narrator telling the truth?';
+  $('quickAsk').hidden = false;
+  await say(`rounds/${g.id}/voice/0`, g.lang);
+});
+const answer = guard(async (saysLie) => {
+  const g = game;
+  if (g.phase !== 'quick') return;
+  g.phase = 'over';
+  hush();
+  let v;
+  try { await call(`rounds/${g.id}/object`, { line: 0, elapsedMs: 9999 }); v = await call(`rounds/${g.id}/claim`, {}); }
+  catch (e) { g.phase = 'quick'; throw e; }
+  const lied = v.kind === 'half', right = lied === saysLie;
+  $('quickTitle').textContent = lied ? (right ? 'Caught! That was a lie.' : 'You believed a lie.') : (right ? 'Right. That one was true.' : 'No, that one was true.');
+  $('qPage').textContent = v.page; $('qSpoken').textContent = v.spoken;
+  $('quickAsk').hidden = $('quickLine').hidden = true; $('quickAnswer').hidden = false;
+  if (right) place();
+  focus();
+  $('quickTitle').focus();
+  if (lied || !right) await say(`reaction/${g.lang}/${lied ? (right ? 'caught' : 'fooled') : 'gloat'}`, g.lang);
+});
+$('quickStart').onclick = $('quickMore').onclick = quick;
+$('quickLie').onclick = () => answer(true);
+$('quickTrue').onclick = () => answer(false);
+$('quickTale').onclick = guard(() => { hush(); return choose(game.story); });
+
+/* ---- Now you lie ---- */
+const myDares = () => { try { return JSON.parse(localStorage.getItem('dares')) ?? []; } catch { return []; } };
+const linkTo = (dare) => `${location.origin}/${dare ? `?dare=${dare}` : ''}`;
+async function share(text, url) {
+  if (navigator.share) { try { return await navigator.share({ text, url }); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); notice('Copied. Paste it into a message to your friend.'); }
+  catch { notice(`Copy this link: ${url}`); }
+  window.scrollTo(0, 0);
+}
+const DARE = 'I hid three lies in this story. Can you catch them?';
+const changes = () => [...$('lieLines').children].map((t, line) => ({ line, text: t.value.trim() })).filter((l) => l.text !== game.page[l.line]);
+function countLies() {
+  const n = changes().length;
+  [...$('lieLines').children].forEach((t, i) => t.classList.toggle('changed', t.value.trim() !== game.page[i]));
+  $('lieCount').textContent = n > 3 ? `${n} lines changed. Put ${n - 3} back.` : `${n} of 3 lies`;
+  $('lieSend').disabled = n !== 3;
+}
+async function lieAbout(story) {
+  hush(); music(false);
+  const r = await call('rounds', { storyId: story.id });
+  game = { ...r, phase: 'lying', lineStart: 0 };
+  $('lieLines').replaceChildren(...r.page.map((value, i) => {
+    const t = Object.assign(document.createElement('textarea'), { value, rows: 3, maxLength: 200, lang: r.lang.slice(0, 2), oninput: countLies });
+    t.setAttribute('aria-label', `Line ${i + 1}`);
+    return t;
+  }));
+  countLies();
+  scene(r.story.art, 'whole');
+  show('lie', 'lieTitle');
+}
+$('lieForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const lies = changes();
+  if (lies.length !== 3) return;
+  $('lieSend').disabled = true;
+  $('lieCount').textContent = 'The narrator is rehearsing your lies…';
+  try {
+    const { id } = await call('dares', { storyId: game.story.id, lies });
+    try { localStorage.setItem('dares', JSON.stringify([id, ...myDares()].slice(0, 10))); } catch { /* private window: the link still works */ }
+    const preview = await call('rounds', { dare: id });
+    game = { ...game, id: preview.id, dare: id, phase: 'dare' };
+    $('dareLies').replaceChildren(...lies.map((l) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: l.text, lang: game.lang.slice(0, 2) });
+      b.onclick = guard(() => { hush(); return say(`rounds/${game.id}/voice/${l.line}`, game.lang); });
+      return b;
+    }));
+    $('dareLink').value = linkTo(id);
+    show('dare', 'dareTitle');
+  } catch (err) {
+    countLies();
+    $('lieCount').textContent = err.line === undefined ? err.message : `Line ${err.line + 1}: ${err.message}`;
+    $('lieLines').children[err.line]?.focus();
+  }
+};
+$('lieBack').onclick = $('dareHome').onclick = () => goHome();
+$('dareShare').onclick = () => share(DARE, linkTo(game.dare));
+$('dareLink').onfocus = (e) => e.target.select();
+$('lieNext').onclick = guard(() => lieAbout(game.story));
+$('shareScore').onclick = () => share(`I caught ${game.caught} of 3 lies in “${game.title}”. Can you do better?`, linkTo(game.dare));
+$('lieStart').onclick = () => { lying = true; $('choose').textContent = 'Choose a tale to lie about'; $('choose').scrollIntoView({ block: 'start' }); $('choose').focus(); };
+async function traps() {
+  const ids = myDares();
+  const { dares } = ids.length ? await call(`dares?mine=${ids.join(',')}`) : { dares: [] };
+  $('traps').hidden = !dares.length;
+  $('traps').querySelector('ul').replaceChildren(...dares.map((d) => {
+    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { textContent: 'Send again', onclick: () => share(DARE, linkTo(d.id)) });
+    b.setAttribute('aria-label', `Send ${d.title} again`);
+    li.append(Object.assign(document.createElement('b'), { textContent: d.title }), Object.assign(document.createElement('span'), { textContent: d.plays ? `Played ${d.plays} ${d.plays === 1 ? 'time' : 'times'}, fooled someone ${d.fooled} ${d.fooled === 1 ? 'time' : 'times'}` : 'Nobody has played it yet' }), b);
+    return li;
+  }));
+}
 
 /* ---- Adding stories ---- */
 // CC BY asks us to name the makers, link the source and licence, and say what we changed.
@@ -339,14 +467,14 @@ function credit(c) {
 const mine = () => { try { return JSON.parse(localStorage.getItem('stories')) ?? []; } catch { return []; } };
 async function list() {
   ({ stories, live } = await call(`stories?mine=${mine().join(',')}`));
-  $('fresh').closest('label').hidden = !live;
+  $('fresh').closest('label').hidden = $('lieStart').hidden = !live;
   const tile = (picture, title, about, lang, onclick) => {
     const b = document.createElement('button');
     b.append(picture, Object.assign(document.createElement('b'), { textContent: title, lang }), Object.assign(document.createElement('span'), { textContent: about }));
     b.onclick = onclick;
     return b;
   };
-  $('stories').replaceChildren(...stories.map((s) => tile(thumb(s.id, s.art), s.title, s.about, s.lang.slice(0, 2), guard(() => choose(s)))));
+  $('stories').replaceChildren(...stories.map((s) => tile(thumb(s.id, s.art), s.title, s.about, s.lang.slice(0, 2), guard(() => (lying ? lieAbout(s) : choose(s))))));
   if (live) $('stories').append(tile(thumb('add', '/art/add.svg'), 'Add a story', 'Choose one from StoryWeaver', 'en', () => { notice(); show('add', 'addTitle'); }));
 }
 $('addBack').onclick = () => { notice(); show('home'); };
@@ -376,4 +504,7 @@ music(true);
 guard(async () => {
   await list();
   scene(stories[Math.floor(Math.random() * 4)].art, 'whole');
+  traps().catch(() => {});
+  const dare = new URLSearchParams(location.search).get('dare');
+  if (dare) await choose(null, dare).catch((e) => { history.replaceState(null, '', '/'); throw e; });
 })();

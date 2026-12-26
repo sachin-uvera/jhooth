@@ -8,6 +8,10 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 **Play it:** https://jhooth-production.up.railway.app
 
+**Now you lie.** Change one detail in three lines of a tale, and the narrator performs your lies. Send the link to a friend and see whether they catch you.
+
+**In a hurry?** "Catch a lie in 10 seconds" plays one line, with one tap and no microphone.
+
 ## Run it
 
 You need Node.js 22 or later.
@@ -18,7 +22,7 @@ cp .env.example .env
 npm start
 ```
 
-Open http://localhost:3000. Without a Sarvam key it runs with your browser's own voice, by tapping and typing. Add `JHOOTH_SARVAM_API_KEY` to `.env` for the real narrator, voice mode and new lies.
+Open http://localhost:3000. Without a Sarvam key you can play the four recorded tales by tapping and typing. Add `JHOOTH_SARVAM_API_KEY` to `.env` for voice mode, new lies, challenges and added stories.
 
 `npm test` checks the rules. `npm run voices` counts the characters to record; `node scripts/build-audio.js --go` records them, which uses Sarvam credits.
 
@@ -27,7 +31,7 @@ Open http://localhost:3000. Without a Sarvam key it runs with your browser's own
 | Product | Job |
 |---|---|
 | Sarvam 105B | Writes new one-detail lies while you read |
-| Prism | Rejects lies that don't clearly contradict the page, and matches your objection to the page |
+| Prism | Checks that lies players write are real changes and suit all ages. Rejects lies that don't clearly contradict the page, and matches your objection to the page |
 | Bulbul | Performs the narrator |
 | Document AI | Reads a story from a PDF or a photo of a page |
 | Saaras | Hears "Jhooth!" and your correction while the narrator is talking |
@@ -45,6 +49,8 @@ A line is a lie only if it differs from the page, which ordinary code checks. Th
 - The tales are our own short retellings of traditional folk tales.
 - The app does not save microphone audio. It passes through the server to Sarvam to be turned into text.
 - The narrator is an AI voice.
+- A challenge link saves the three changed lines and two totals: how often it was played and how often it fooled someone. It does not record who played.
+- The four built-in tales are recorded in `audio/`, so they keep the real narrator without a key.
 - Rounds are kept in memory, so run one server process.
 - Before you put it online, set `JHOOTH_DAILY_RUPEES` so visitors cannot use up your Sarvam credits.
 - On Railway, attach a volume and the app keeps its audio and added stories there.

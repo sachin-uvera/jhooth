@@ -27,13 +27,13 @@ let art = '', layer, placed = 0;
 const picture = (extra = {}) => el('image', { href: art, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice', ...extra });
 
 /** mode: 'whole' shows the full picture; 'playing' blurs it, so it cannot give the answers away. */
-export function scene(name, mode) {
+export function scene(name, mode, gaps = 3) {
   art = name; placed = 0;
   layer = el('g', {});
   const svg = el('svg', { viewBox: '0 0 1200 800', preserveAspectRatio: 'xMidYMid slice' },
     picture(mode === 'playing' ? { class: 'soft' } : {}),
     el('path', { d: all, class: 'light' }), el('path', { d: all, class: 'cut' }), layer);
-  if (mode === 'playing') holes().forEach(([r, c], i) => layer.append(el('path', { d: piece(r, c), class: 'hole', id: `hole${i}` })));
+  if (mode === 'playing') holes().slice(0, gaps).forEach(([r, c], i) => layer.append(el('path', { d: piece(r, c), class: 'hole', id: `hole${i}` })));
   document.getElementById('puzzle').replaceChildren(svg);
 }
 /** Drops the next missing piece into place, in focus. */
