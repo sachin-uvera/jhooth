@@ -29,9 +29,30 @@
     <p class="small">The narrator is an AI voice. In voice mode, your speech goes to Sarvam to be turned into text. This app doesn't save the audio.</p>
   </section>
 
+  <section id="add" hidden>
+    <h2 id="addTitle" tabindex="-1">Add a story</h2>
+    <form id="addForm">
+      <ol class="how">
+        <li><a href="https://storyweaver.org.in/en/stories" target="_blank" rel="noopener noreferrer">Open the StoryWeaver list</a> and choose a Hindi or English book. They are free to read and reuse.</li>
+        <li>Copy the book's web address and paste it here, so its writer and artist get the credit.</li>
+        <li>Paste the story, or upload its PDF or a photo of a page.</li>
+      </ol>
+      <label for="link">Book address</label>
+      <input id="link" type="url" maxlength="300" placeholder="https://storyweaver.org.in/en/stories/…" autocomplete="off">
+      <label for="text">Story text</label>
+      <textarea id="text" rows="5" maxlength="12000"></textarea>
+      <label for="file">Or a PDF, JPG or PNG, up to 8 MB</label>
+      <input id="file" type="file" accept="application/pdf,image/jpeg,image/png">
+      <p class="small">Add only stories you may use. The text or file goes to Sarvam, which shortens the story and may keep uploaded files for about a week. Added stories appear in this browser only.</p>
+      <div class="row"><button class="main" id="addButton">Add story</button><button type="button" id="addBack">Back</button></div>
+      <p id="adding" role="status"></p>
+    </form>
+  </section>
+
   <section id="read" hidden>
     <h2 id="title" tabindex="-1"></h2>
     <div id="page"></div>
+    <p class="small" id="credit" hidden></p>
     <p class="hook">Remember it. The page disappears when you start.</p>
     <div class="row">
       <button class="main" id="voice">Play with my voice</button>

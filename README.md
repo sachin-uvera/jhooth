@@ -27,7 +27,12 @@ Open http://localhost:3000. Without a Sarvam key it runs with your browser's own
 | Sarvam 105B | Writes new one-detail lies while you read |
 | Prism | Rejects lies that don't clearly contradict the page, and matches your objection to the page |
 | Bulbul | Performs the narrator |
+| Document AI | Reads a story from a PDF or a photo of a page |
 | Saaras | Hears "Jhooth!" and your correction while the narrator is talking |
+
+## Add a story
+
+Choose **Add a story**, open the [StoryWeaver](https://storyweaver.org.in/en/stories) list, and pick a Hindi or English book. Paste its address for the credits, then paste the text or upload its PDF or a page photo. Sarvam 105B shortens it if it is longer than 12 sentences. Prism checks that it is fiction and suits all ages, and that a shortened tale matches the source and keeps the ending. StoryWeaver books are CC BY 4.0, so the credit is shown with the tale. Added stories are saved in `data/`.
 
 ## The page decides, not the AI
 

@@ -24,7 +24,7 @@ const all = Array.from({ length: ROWS * COLS }, (_, i) => piece(Math.floor(i / C
 const holes = () => (innerWidth < innerHeight ? [[0, 3], [1, 5], [2, 4]] : [[1, 1], [0, 5], [2, 7]]);
 
 let art = '', layer, placed = 0;
-const picture = (extra = {}) => el('image', { href: `/art/${art}.svg`, width: 1200, height: 800, ...extra });
+const picture = (extra = {}) => el('image', { href: art, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice', ...extra });
 
 /** mode: 'whole' shows the full picture; 'playing' blurs it, so it cannot give the answers away. */
 export function scene(name, mode) {
@@ -48,8 +48,8 @@ export const focus = () => document.querySelector('#puzzle .soft')?.classList.re
 
 const FACE = { bandar: [604, 430], tenali: [326, 500], jackal: [600, 350], lion: [450, 410] };
 /** One jigsaw piece showing the main character of a story. */
-export function thumb(name) {
+export function thumb(name, src) {
   const id = `thumb-${name}`, box = [4 * W - 34, 2 * H - 34, W + 68, H + 68], d = piece(2, 4);
-  const img = el('image', { href: `/art/${name}.svg`, width: 1200, height: 800, transform: `translate(${4.5 * W} ${2.5 * H}) scale(.42) translate(${(FACE[name] ?? [600, 400]).map((n) => -n).join(' ')})` });
+  const img = el('image', { href: src, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice', transform: `translate(${4.5 * W} ${2.5 * H}) scale(.42) translate(${(FACE[name] ?? [600, 400]).map((n) => -n).join(' ')})` });
   return el('svg', { viewBox: box.join(' '), 'aria-hidden': 'true' }, el('clipPath', { id }, el('path', { d })), el('g', { 'clip-path': `url(#${id})` }, img), el('path', { d, class: 'fitted' }));
 }

@@ -1,7 +1,7 @@
 import { focus, place, scene, thumb } from '/puzzle.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['home', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
+const SCREENS = ['home', 'add', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
 const player = new Audio();
 let game = null, stories = [], live = false, mic = null, playToken = 0;
 
@@ -133,7 +133,8 @@ async function choose(story) {
   $('voice').hidden = !live;
   $('tap').classList.toggle('main', !live);
   score({ you: 0, narrator: 0 });
-  scene(story.id, 'whole');
+  credit(story.credit);
+  scene(story.art, 'whole');
   show('read', 'title');
 }
 async function begin(withVoice) {
@@ -145,7 +146,7 @@ async function begin(withVoice) {
     if (withVoice) await openMic().catch((e) => { problem = e.message; });
     delete game.page;
     $('page').replaceChildren();
-    scene(game.story.id, 'playing');
+    scene(game.story.art, 'playing');
     show('listen');
     $('state').textContent = $('fresh').checked ? 'Writing new lies…' : 'The narrator clears their throat…';
     await call(`rounds/${game.id}/ready`);
@@ -260,20 +261,58 @@ $('claimForm').onsubmit = (e) => { e.preventDefault(); claim(false); };
 $('withdraw').onclick = () => claim(true);
 $('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return proceed(); } });
 $('again').onclick = guard(() => { hush(); return choose(game.story); });
-$('other').onclick = () => { hush(); notice(); scene(game.story.id, 'whole'); show('home'); };
+$('other').onclick = () => { hush(); notice(); scene(game.story.art, 'whole'); show('home'); };
 addEventListener('keydown', (e) => {
   if (e.code === 'Space' && game?.phase === 'listening' && document.activeElement !== $('crow')) { e.preventDefault(); object(); }
 });
 addEventListener('pagehide', closeMic);
 
-guard(async () => {
-  ({ stories, live } = await call('stories'));
+/* ---- Adding stories ---- */
+// CC BY asks us to name the makers, link the source and licence, and say what we changed.
+function credit(c) {
+  const p = $('credit');
+  p.hidden = !c;
+  if (!c) return;
+  const a = (href, textContent) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener noreferrer' });
+  p.replaceChildren('Adapted from ', a(c.link, c.title), ` by ${c.author}${c.artist ? `, illustrated by ${c.artist}` : ''}${c.original ? `, translated from ${c.original}` : ''}${c.publisher ? `. Published by ${c.publisher}` : ''} on StoryWeaver, under `,
+    a('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'), `. ${c.shortened ? 'Shortened by AI, and the' : 'The'} narrator changes it on purpose. The makers have not endorsed this game.`);
+}
+const mine = () => { try { return JSON.parse(localStorage.getItem('stories')) ?? []; } catch { return []; } };
+async function list() {
+  ({ stories, live } = await call(`stories?mine=${mine().join(',')}`));
   $('fresh').closest('label').hidden = !live;
-  scene(stories[Math.floor(Math.random() * stories.length)].id, 'whole');
-  $('stories').replaceChildren(...stories.map((s) => {
+  const tile = (picture, title, about, lang, onclick) => {
     const b = document.createElement('button');
-    b.append(thumb(s.id), Object.assign(document.createElement('b'), { textContent: s.title, lang: s.lang.slice(0, 2) }), Object.assign(document.createElement('span'), { textContent: s.about }));
-    b.onclick = guard(() => choose(s));
+    b.append(picture, Object.assign(document.createElement('b'), { textContent: title, lang }), Object.assign(document.createElement('span'), { textContent: about }));
+    b.onclick = onclick;
     return b;
-  }));
+  };
+  $('stories').replaceChildren(...stories.map((s) => tile(thumb(s.id, s.art), s.title, s.about, s.lang.slice(0, 2), guard(() => choose(s)))));
+  if (live) $('stories').append(tile(thumb('add', '/art/add.svg'), 'Add a story', 'Choose one from StoryWeaver', 'en', () => { notice(); show('add', 'addTitle'); }));
+}
+$('addBack').onclick = () => { notice(); show('home'); };
+$('addForm').onsubmit = async (e) => {
+  e.preventDefault();
+  notice();
+  const file = $('file').files[0], text = $('text').value.trim();
+  if (!file && !text) { $('adding').textContent = 'Paste the story or choose a file first.'; return $('text').focus(); }
+  if (file?.size > 8e6) { $('adding').textContent = 'That file is over 8 MB. Use a smaller one.'; return; }
+  $('addButton').disabled = true;
+  $('adding').textContent = file ? 'Reading the pages and planning lies. This can take a minute.' : 'Reading the story and planning lies…';
+  try {
+    const res = await fetch(`/api/add?link=${encodeURIComponent($('link').value.trim())}`, { method: 'POST', headers: { 'Content-Type': file ? 'application/octet-stream' : 'text/plain' }, body: file ?? text });
+    const story = await res.json();
+    if (!res.ok) throw new Error(story.error);
+    try { localStorage.setItem('stories', JSON.stringify([...mine(), story.id].slice(-30))); } catch { /* private window: playable until the page closes */ }
+    $('addForm').reset();
+    $('adding').textContent = '';
+    await list();
+    await choose(stories.find((s) => s.id === story.id) ?? story);
+  } catch (err) { $('adding').textContent = err instanceof TypeError ? 'No connection. Check your internet, then try again.' : err.message; }
+  finally { $('addButton').disabled = false; }
+};
+
+guard(async () => {
+  await list();
+  scene(stories[Math.floor(Math.random() * 4)].art, 'whole');
 })();

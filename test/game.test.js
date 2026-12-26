@@ -57,3 +57,28 @@ test('an unsure judge asks once before deciding, and costs nothing', () => {
   assert.equal(settle(r, 1, 'mumble', 0.5).kind, 'fair');
   assert.deepEqual(r.score, { you: 0, narrator: 0 });
 });
+test('short stories keep their own words, long or unfinished ones do not', async () => {
+  const { asWritten } = await import('../lib/add.js');
+  const line = 'A monkey sat down. ';
+  assert.equal(asWritten(line.repeat(7).trim()).length, 7);
+  assert.equal(asWritten(line.repeat(13).trim()), null);
+  assert.equal(asWritten(`${line.repeat(7)}and then`), null);
+});
+test('line numbers are removed, numbers in the story stay', async () => {
+  const { unnumbered } = await import('../lib/add.js');
+  assert.equal(unnumbered('1. एक बंदर था।'), 'एक बंदर था।');
+  assert.equal(unnumbered('१२) एक बंदर था।'), 'एक बंदर था।');
+  assert.equal(unnumbered('3 monkeys sat down.'), '3 monkeys sat down.');
+});
+test('tells Hindi, English and other languages apart', async () => {
+  const { langOf } = await import('../lib/add.js');
+  assert.equal(langOf('एक बंदर था। OK'), 'hi-IN'); assert.equal(langOf('One monkey.'), 'en-IN'); assert.equal(langOf('એક વાંદરો હતો'), null); assert.equal(langOf('123'), null);
+});
+test('only real StoryWeaver book links are looked up', async () => {
+  const { slugOf, fileType } = await import('../lib/add.js');
+  assert.equal(slugOf('https://storyweaver.org.in/en/stories/99-skool-ka-pehla-din'), '99-skool-ka-pehla-din');
+  assert.equal(slugOf('https://storyweaver.org.in/stories/99-skool-ka-pehla-din/?x=1'), '99-skool-ka-pehla-din');
+  for (const bad of ['http://storyweaver.org.in/en/stories/99-a', 'https://storyweaver.org.in.evil.com/stories/99-a', 'https://evil.com/?storyweaver.org.in/stories/99-a', 'https://storyweaver.org.in/en/stories/../../admin', 'http://127.0.0.1/stories/9-a', 'x']) assert.equal(slugOf(bad), null, bad);
+  assert.equal(fileType(Buffer.from('<html>')), null);
+  assert.equal(fileType(Buffer.from('%PDF-1.7'))[1], 'application/pdf');
+});

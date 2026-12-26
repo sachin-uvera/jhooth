@@ -38,7 +38,7 @@ button:disabled { opacity: .6; cursor: progress; }
 #page p { margin: 0 0 .35rem; }
 #listen { text-align: center; justify-items: center; display: grid; }
 #score { font-weight: 700; margin: 0 0 .6rem; }
-#beads { display: flex; gap: .6rem; }
+#beads { display: flex; gap: .45rem; }
 #beads i { width: .95rem; height: .95rem; border: 3px solid var(--indigo); border-radius: 50%; }
 #beads .done { background: var(--indigo); }
 #beads .now { background: var(--rani); border-color: var(--rani); transform: scale(1.35); }
@@ -49,8 +49,12 @@ button:disabled { opacity: .6; cursor: progress; }
 #crow.bite img { animation: bite .38s ease-in; }
 @keyframes bite { 40% { transform: rotate(-9deg); } 72% { transform: rotate(24deg) translateX(8%); } }
 label { font-weight: 700; }
-#claim { width: 100%; font: 1.25rem/1.4 Mukta, sans-serif; color: var(--indigo); background: var(--paper); border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem .9rem; margin-top: .4rem; }
+#claim, #link, #text, #file { display: block; width: 100%; font: 1.25rem/1.4 Mukta, sans-serif; color: var(--indigo); background: var(--paper); border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem .9rem; margin-top: .4rem; }
 #pakka form { margin-top: 1.25rem; }
+#addForm label { display: block; margin-top: 1rem; }
+#text { resize: vertical; }
+#adding { font-weight: 700; margin: 1rem 0 0; }
+a { color: var(--rani); }
 dl { margin: 1rem 0; }
 dt { font-weight: 700; color: var(--leaf); }
 dd { margin: 0 0 .8rem; font-size: 1.25rem; }

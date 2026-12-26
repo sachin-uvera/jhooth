@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { claimQuestion, correctionIn, newRound, pickLies, reveal, settle, targetOf, validLie, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
+import { added, addStory, AddError, coverOf, goodLies } from './lib/add.js';
+import { claimQuestion, correctionIn, newRound, pickLies, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -15,7 +16,7 @@ const stories = json('stories.json'), reactions = json('reactions.json');
 
 // ponytail: rounds and limits live in memory, so run one server process. Use Redis if it must scale.
 const rounds = new Map();
-const ROUND_MS = 20 * 60_000, MIC_MS = 4 * 60_000, MAX_OBJECTIONS = 15;
+const ROUND_MS = 20 * 60_000, MIC_MS = 8 * 60_000, MAX_OBJECTIONS = 15;
 const hits = new Map();
 setInterval(() => {
   const now = Date.now();
@@ -44,21 +45,7 @@ async function chooseLies(story, fresh) {
   const prepared = pickLies(story.lies);
   if (!fresh || !sarvam.hasKey()) return { lies: prepared, source: 'prepared' };
   try {
-    const good = [];
-    for (let tries = 0; tries < 2 && new Set(good.map((l) => l.line)).size < LIES_PER_ROUND; tries++) {
-      const ideas = (await sarvam.writeLies(story)).filter((l) => validLie(story, l));
-      const checked = await Promise.all(ideas.map(async (l) => {
-        const state = { PAGE: story.lines[l.line].text, NARRATOR: l.text };
-        const odds = await Promise.all([
-          sarvam.decide(state, 'Does the NARRATOR line clearly contradict the PAGE line on one fact, while staying suitable for all ages?'),
-          sarvam.decide(state, 'Is the NARRATOR line grammatically correct and natural, as a native speaker would say it?'),
-        ]);
-        return odds[0] >= 0.7 && odds[1] >= 0.9 && l; // clumsy Hindi scored 0.80 to 0.86 in our checks, good Hindi 0.93+
-      }));
-      good.push(...checked.filter(Boolean));
-    }
-    const lies = pickLies(good);
-    if (lies.length < LIES_PER_ROUND) throw new Error(`only ${lies.length} usable new lies`);
+    const lies = pickLies(await goodLies(story));
     const voice = reactions[story.lang].voice;
     await Promise.all(lies.map((l) => sarvam.speak({ text: l.text, tone: story.lines[l.line].tone }, story.lang, voice)));
     return { lies, source: 'fresh' };
@@ -76,10 +63,39 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+const card = ({ id, lang, title, about, lines, credit, cover }) => ({ id, lang, title, about, count: lines.length, credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id}.svg` });
+const MAX_FILE = 8e6;
+async function bytesOf(req) {
+  const parts = []; let n = 0;
+  for await (const c of req) { parts.push(c); if ((n += c.length) > MAX_FILE) throw new Bad(413, 'That file is over 8 MB. Use a smaller one.'); }
+  return Buffer.concat(parts);
+}
+
 async function api(req, res, path) {
   const ip = ipOf(req);
+  if (path[0] === 'cover' && req.method === 'GET') {
+    const story = await added(path[1] ?? '');
+    if (!story?.cover) throw new Bad(404, 'No cover');
+    res.writeHead(200, { 'Content-Type': story.cover, 'Cache-Control': 'private, max-age=86400' });
+    return res.end(await coverOf(story));
+  }
+  if (path[0] === 'add' && req.method === 'POST') {
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') throw new Bad(403, 'Add stories from the Jhooth page.');
+    if (!sarvam.hasKey()) throw new Bad(503, 'Adding stories needs the Sarvam connection, which is off.');
+    if (!allow('add', ip, 6, 600_000) || !allow('add', 'everyone', 100, 86_400_000)) throw new Bad(429, 'Too many stories added. Wait a few minutes and try again.');
+    const link = new URL(req.url, 'http://x').searchParams.get('link')?.trim().slice(0, 300);
+    const raw = await bytesOf(req);
+    const isText = req.headers['content-type']?.startsWith('text/plain');
+    try { return send(res, 201, card(await addStory({ link, ...(isText ? { text: raw.toString('utf8') } : { file: raw }) }))); }
+    catch (e) {
+      if (e instanceof AddError) throw new Bad(422, e.message);
+      warn('Adding a story failed', e);
+      throw new Bad(502, 'The story could not be read just now. Try again in a minute.');
+    }
+  }
   if (req.method === 'GET' && path[0] === 'stories') {
-    return send(res, 200, { live: sarvam.hasKey(), stories: stories.map(({ id, lang, title, about, lines }) => ({ id, lang, title, about, count: lines.length })) });
+    const mine = await Promise.all((new URL(req.url, 'http://x').searchParams.get('mine') ?? '').split(',').slice(0, 30).map(added));
+    return send(res, 200, { live: sarvam.hasKey(), stories: [...stories, ...mine.filter(Boolean)].map(card) });
   }
   if (path[0] === 'reaction' && req.method === 'GET') {
     const line = Object.hasOwn(reactions, path[1]) && Object.hasOwn(reactions[path[1]], path[2]) && reactions[path[1]][path[2]];
@@ -91,7 +107,7 @@ async function api(req, res, path) {
     if (req.method !== 'POST') throw new Bad(405, 'Use POST');
     if (!allow('round', ip, 40, 600_000)) throw new Bad(429, 'Too many rounds. Wait a few minutes and try again.');
     const { storyId, fresh } = await body(req);
-    const story = stories.find((s) => s.id === storyId);
+    const story = stories.find((s) => s.id === storyId) ?? await added(String(storyId));
     if (!story) throw new Bad(404, 'No such story');
     const id = randomUUID();
     const useFresh = fresh === true && allow('fresh', ip, 8, 600_000) && allow('fresh', 'everyone', 300, 86_400_000);
