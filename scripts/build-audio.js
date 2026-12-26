@@ -8,11 +8,12 @@ const { clipName, speak, hasKey } = await import('../lib/sarvam.js');
 const read = (f) => JSON.parse(readFileSync(new URL(`../content/${f}`, import.meta.url), 'utf8'));
 const reactions = read('reactions.json');
 const jobs = [];
-for (const s of read('stories.json')) {
+const stories = read('stories.json').filter((s) => !s.draft);
+for (const s of stories) {
   for (const l of s.lines) jobs.push([l, s.lang]);
   for (const l of s.lies) jobs.push([{ text: l.text, tone: s.lines[l.line].tone }, s.lang]);
 }
-for (const [lang, r] of Object.entries(reactions)) for (const l of Object.values(r)) if (l.text) jobs.push([l, lang]);
+for (const [lang, r] of Object.entries(reactions)) if (stories.some((s) => s.lang === lang)) for (const l of Object.values(r)) if (l.text) jobs.push([l, lang]);
 console.log(`${jobs.length} clips, ${jobs.reduce((n, [l]) => n + l.text.length, 0)} characters`);
 if (process.argv.includes('--go')) {
   if (!hasKey()) throw new Error('Add JHOOTH_SARVAM_API_KEY to .env first');

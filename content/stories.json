@@ -94,6 +94,7 @@
   },
   {
     "id": "jackal-mr",
+    "draft": true,
     "lang": "mr-IN",
     "title": "निळा कोल्हा",
     "about": "The Blue Jackal, in Marathi",
@@ -117,6 +118,7 @@
   },
   {
     "id": "jackal-kn",
+    "draft": true,
     "lang": "kn-IN",
     "title": "ನೀಲಿ ನರಿ",
     "about": "The Blue Jackal, in Kannada",
@@ -163,6 +165,7 @@
   },
   {
     "id": "jackal-bn",
+    "draft": true,
     "lang": "bn-IN",
     "title": "নীল শেয়াল",
     "about": "The Blue Jackal, in Bengali",
@@ -186,6 +189,7 @@
   },
   {
     "id": "jackal-ta",
+    "draft": true,
     "lang": "ta-IN",
     "title": "நீல நரி",
     "about": "The Blue Jackal, in Tamil",
@@ -209,6 +213,7 @@
   },
   {
     "id": "jackal-ml",
+    "draft": true,
     "lang": "ml-IN",
     "title": "നീലക്കുറുക്കൻ",
     "about": "The Blue Jackal, in Malayalam",
@@ -232,6 +237,7 @@
   },
   {
     "id": "jackal-or",
+    "draft": true,
     "lang": "or-IN",
     "title": "ନୀଳ ବିଲୁଆ",
     "about": "The Blue Jackal, in Odia",

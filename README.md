@@ -10,6 +10,8 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 **Now you lie.** Change one detail in three lines of a tale, and the narrator performs your lies. Send the link to a friend and see whether they catch you.
 
+**Languages:** Hindi, English and Telugu. A tale in a new language goes live only after a speaker of it has checked every line.
+
 **In a hurry?** "Catch a lie in 10 seconds" plays one line, with one tap and no microphone.
 
 ## Run it

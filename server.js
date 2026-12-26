@@ -14,7 +14,8 @@ import { spend } from './lib/store.js';
 const root = fileURLToPath(new URL('.', import.meta.url));
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
 const json = (f) => JSON.parse(readFileSync(join(root, 'content', f), 'utf8'));
-const stories = json('stories.json'), reactions = json('reactions.json');
+// A draft waits until a native speaker has checked it.
+const stories = json('stories.json').filter((s) => !s.draft), reactions = json('reactions.json');
 
 // ponytail: rounds and limits live in memory, so run one server process. Use Redis if it must scale.
 const rounds = new Map();
