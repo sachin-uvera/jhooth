@@ -6,6 +6,8 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 *झूठ बोले कौवा काटे:* tell a lie and the crow will bite. So the crow is the buzzer.
 
+**Play it:** https://jhooth-production.up.railway.app
+
 ## Run it
 
 You need Node.js 22 or later.
