@@ -1,0 +1,63 @@
+/* Matchbox label: three flat inks on marigold. The crow bites liars, so the crow is the buzzer. */
+@font-face { font-family: Rozha; src: url(/fonts/rozha-one-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Rozha; src: url(/fonts/rozha-one-devanagari-400-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; font-display: swap; }
+@font-face { font-family: Mukta; src: url(/fonts/mukta-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Mukta; src: url(/fonts/mukta-devanagari-400-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; font-display: swap; }
+@font-face { font-family: Mukta; font-weight: 700; src: url(/fonts/mukta-latin-700-normal.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Mukta; font-weight: 700; src: url(/fonts/mukta-devanagari-700-normal.woff2) format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; font-display: swap; }
+:root { --marigold: #ffb51f; --indigo: #1d1466; --rani: #c90f50; --leaf: #0b6b5a; --paper: #fff; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: var(--marigold); color: var(--indigo); font: 1.125rem/1.5 Mukta, sans-serif; }
+main { width: min(100%, 44rem); min-height: 100dvh; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 2.5rem; display: grid; align-content: center; }
+h1, h2 { font-family: Rozha, serif; font-weight: 400; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(7rem, 34vw, 15rem); line-height: 1.15; color: var(--rani); margin: 0 0 .04em -.04em; }
+h2 { font-size: clamp(1.8rem, 6vw, 2.75rem); line-height: 1.25; }
+h2:focus { outline: none; }
+#home h2 { font-size: 1.6rem; margin: 1.5rem 0 .5rem; }
+.hook { font-size: 1.35rem; line-height: 1.35; font-weight: 700; margin: .5rem 0 1rem; }
+.how { margin: 0; padding-left: 1.3rem; }
+.small { font-size: 1rem; margin: 1rem 0 0; max-width: 60ch; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+button { font: 700 1.125rem/1.3 Mukta, sans-serif; color: var(--indigo); background: transparent; border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem 1.2rem; min-height: 3rem; cursor: pointer; }
+button.main { background: var(--indigo); color: var(--paper); }
+button:active { transform: translateY(2px); }
+button:disabled { opacity: .6; cursor: progress; }
+:focus-visible { outline: 4px solid var(--rani); outline-offset: 3px; }
+#notice { background: var(--indigo); color: var(--paper); margin: 0 0 1.25rem; padding: .7rem 1rem; }
+#stories { display: grid; border-top: 3px solid; }
+#stories button { display: grid; text-align: left; border: 0; border-bottom: 3px solid; border-radius: 0; padding: .7rem 0; }
+#stories b { font: 400 1.5rem/1.35 Rozha, serif; }
+#stories span { font-weight: 400; }
+#stories button:hover b { color: var(--rani); }
+.check { display: flex; gap: .7rem; align-items: center; margin-top: 1rem; min-height: 2.75rem; cursor: pointer; }
+.check input { width: 1.4rem; height: 1.4rem; accent-color: var(--rani); }
+#page { background: var(--paper); margin: 1rem 0; padding: 1.25rem 1.4rem; font-size: 1.25rem; line-height: 1.65; }
+#page p { margin: 0 0 .35rem; }
+#listen { text-align: center; justify-items: center; display: grid; }
+#score { font-weight: 700; margin: 0 0 1rem; }
+#beads { display: flex; gap: .6rem; }
+#beads i { width: .95rem; height: .95rem; border: 3px solid var(--indigo); border-radius: 50%; }
+#beads .done { background: var(--indigo); }
+#beads .now { background: var(--rani); border-color: var(--rani); transform: scale(1.35); }
+#state { font-size: 1.35rem; font-weight: 700; margin: 1.25rem 0 0; min-height: 2em; }
+#crow { border: 0; padding: 0; width: min(82vw, 25rem); display: grid; justify-items: center; -webkit-tap-highlight-color: transparent; }
+#crow img { width: 100%; display: block; transform-origin: 45% 90%; }
+#crow span { font: 400 clamp(3.2rem, 15vw, 5.5rem)/1.3 Rozha, serif; color: var(--rani); margin-top: -.15em; }
+#crow.bite img { animation: bite .38s ease-in; }
+@keyframes bite { 40% { transform: rotate(-9deg); } 72% { transform: rotate(24deg) translateX(8%); } }
+label { font-weight: 700; }
+#claim { width: 100%; font: 1.25rem/1.4 Mukta, sans-serif; color: var(--indigo); background: var(--paper); border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem .9rem; margin-top: .4rem; }
+#pakka form { margin-top: 1.25rem; }
+dl { background: var(--paper); margin: 1rem 0; padding: 1.1rem 1.4rem; }
+dt { font-weight: 700; color: var(--leaf); }
+dd { margin: 0 0 .8rem; font-size: 1.25rem; }
+dd:last-child { margin: 0; }
+dt:nth-of-type(2) { color: var(--rani); }
+#lies { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--paper); }
+#lies li { padding: 1rem 1.4rem; border-bottom: 3px solid var(--marigold); }
+#lies b { color: var(--leaf); }
+#lies .missed b { color: var(--rani); }
+#lies span { display: block; }
+#revealScore { font-weight: 700; margin: .4rem 0 0; }
+@media (prefers-reduced-motion: reduce) { #crow.bite img { animation: none; } }

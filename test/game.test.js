@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { correctionIn, isCall, newRound, pickLies, reveal, settle, targetOf, validLie, wordOnlyJudge } from '../lib/game.js';
+
+const stories = JSON.parse(readFileSync(new URL('../content/stories.json', import.meta.url), 'utf8'));
+const jackal = stories.find((s) => s.id === 'jackal');
+const round = () => newRound(jackal, [0, 3, 6].map((n) => jackal.lies.find((l) => l.line === n)));
+
+test('every prepared lie is a small real change, and no true line contains the call word', () => {
+  for (const s of stories) {
+    assert.ok(new Set(s.lies.map((l) => l.line)).size >= 3, s.id);
+    for (const l of s.lies) assert.ok(validLie(s, l), l.text);
+    for (const l of s.lines) assert.ok(!isCall(l.text), l.text);
+  }
+});
+test('unusable lies are refused', () => {
+  assert.ok(!validLie(jackal, { line: 0, text: jackal.lines[0].text }));
+  assert.ok(!validLie(jackal, { line: 99, text: 'x' }));
+  assert.ok(!validLie(jackal, { line: 0, text: 'Something else entirely happened to somebody' }));
+});
+test('three different lines are picked', () => {
+  for (let i = 0; i < 50; i++) assert.equal(new Set(pickLies(jackal.lies).map((l) => l.line)).size, 3);
+});
+test('hears the call and the correction, in either script', () => {
+  for (const s of ['Jhooth!', 'झूठ!', 'jhoot', 'joot', 'यह झूठ है']) assert.ok(isCall(s), s);
+  for (const s of ['the truth', 'जामुन', 'believe']) assert.ok(!isCall(s), s);
+  assert.equal(correctionIn('झूठ! पक्का'), '');
+  assert.equal(correctionIn('Jhooth! it was a village'), 'it was a village');
+});
+test('a late objection counts for the line before', () => {
+  const r = round();
+  assert.equal(targetOf(r, 1, 800), 0);
+  assert.equal(targetOf(r, 1, 4000), 1);
+  assert.equal(targetOf(r, 3, 100), 3);
+  r.caught.add(0);
+  assert.equal(targetOf(r, 1, 800), 1);
+});
+test('catching a lie scores, with or without the right correction', () => {
+  const r = round();
+  assert.equal(settle(r, 0, 'it was a village', wordOnlyJudge(r, 0, 'it was a village')).kind, 'caught');
+  assert.equal(settle(r, 3, '', 0).kind, 'half');
+  assert.deepEqual(r.score, { you: 3, narrator: 0 });
+  assert.equal(settle(r, 0, 'it was a village', 1).kind, 'fair', 'no double points');
+  assert.deepEqual(reveal(r).map((l) => l.caught), [true, true, false]);
+});
+test('a true line costs a point only when the page clearly contradicts the player', () => {
+  const r = round();
+  assert.equal(settle(r, 1, '', 0).kind, 'fair');
+  assert.equal(settle(r, 1, 'blue dye', wordOnlyJudge(r, 1, 'blue dye')).kind, 'fair');
+  assert.equal(settle(r, 1, 'it was red paint', wordOnlyJudge(r, 1, 'it was red paint')).kind, 'gloat');
+  assert.deepEqual(r.score, { you: 0, narrator: 1 });
+});
+test('an unsure judge asks once before deciding, and costs nothing', () => {
+  const r = round();
+  assert.equal(settle(r, 1, 'mumble', 0.5).kind, 'unsure');
+  assert.equal(settle(r, 1, 'mumble', 0.5).kind, 'fair');
+  assert.deepEqual(r.score, { you: 0, narrator: 0 });
+});

@@ -1,0 +1,199 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { claimQuestion, correctionIn, newRound, pickLies, reveal, settle, targetOf, validLie, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
+import * as sarvam from './lib/sarvam.js';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
+const json = (f) => JSON.parse(readFileSync(join(root, 'content', f), 'utf8'));
+const stories = json('stories.json'), reactions = json('reactions.json');
+
+// ponytail: rounds and limits live in memory, so run one server process. Use Redis if it must scale.
+const rounds = new Map();
+const ROUND_MS = 20 * 60_000, MIC_MS = 4 * 60_000, MAX_OBJECTIONS = 15;
+const hits = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, r] of rounds) if (now - r.born > ROUND_MS) rounds.delete(id);
+  for (const [k, v] of hits) if (now > v.until) hits.delete(k);
+}, 60_000).unref();
+
+function allow(name, who, max, ms) {
+  const k = `${name}|${who}`, now = Date.now();
+  let h = hits.get(k);
+  if (!h || now > h.until) hits.set(k, h = { n: 0, until: now + ms });
+  return ++h.n <= max;
+}
+const ipOf = (req) => (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']?.split(',').pop().trim()) || req.socket.remoteAddress;
+const warn = (what, e) => console.warn(`${what}: ${e.message}${e.detail ? ` ${e.detail}` : ''}`);
+class Bad extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+
+async function body(req) {
+  let s = '';
+  for await (const c of req) { s += c; if (s.length > 4000) throw new Bad(413, 'Too much text'); }
+  try { return JSON.parse(s || '{}') ?? {}; } catch { throw new Bad(400, 'Not valid JSON'); }
+}
+
+/** New lies are written while the player reads. Falls back to the prepared ones on any problem. */
+async function chooseLies(story, fresh) {
+  const prepared = pickLies(story.lies);
+  if (!fresh || !sarvam.hasKey()) return { lies: prepared, source: 'prepared' };
+  try {
+    const ideas = (await sarvam.writeLies(story)).filter((l) => validLie(story, l));
+    const ok = (await Promise.all(ideas.map(async (l) => {
+      const p = await sarvam.decide({ PAGE: story.lines[l.line].text, NARRATOR: l.text },
+        'Does the NARRATOR line clearly contradict the PAGE line on one fact, while staying suitable for all ages?');
+      return p >= 0.7 && l;
+    }))).filter(Boolean);
+    const lies = pickLies(ok);
+    if (lies.length < LIES_PER_ROUND) throw new Error(`only ${lies.length} usable new lies`);
+    const voice = reactions[story.lang].voice;
+    await Promise.all(lies.map((l) => sarvam.speak({ text: l.text, tone: story.lines[l.line].tone }, story.lang, voice)));
+    return { lies, source: 'fresh' };
+  } catch (e) { warn('Fresh lies failed, using prepared ones', e); return { lies: prepared, source: 'prepared' }; }
+}
+
+async function sendVoice(res, line, lang) {
+  let audio = null;
+  try { audio = await sarvam.speak(line, lang, reactions[lang].voice); } catch (e) { warn('Voice failed', e); }
+  if (audio) { res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }); return res.end(audio); }
+  send(res, 200, { speak: line.text }); // the browser's own voice reads it, labelled as a stand-in
+}
+function send(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(data));
+}
+
+async function api(req, res, path) {
+  const ip = ipOf(req);
+  if (req.method === 'GET' && path[0] === 'stories') {
+    return send(res, 200, { live: sarvam.hasKey(), stories: stories.map(({ id, lang, title, about, lines }) => ({ id, lang, title, about, count: lines.length })) });
+  }
+  if (path[0] === 'reaction' && req.method === 'GET') {
+    const line = Object.hasOwn(reactions, path[1]) && Object.hasOwn(reactions[path[1]], path[2]) && reactions[path[1]][path[2]];
+    if (!line?.text) throw new Bad(404, 'No such line');
+    return sendVoice(res, line, path[1]);
+  }
+  if (path[0] !== 'rounds') throw new Bad(404, 'Not found');
+  if (!path[1]) {
+    if (req.method !== 'POST') throw new Bad(405, 'Use POST');
+    if (!allow('round', ip, 40, 600_000)) throw new Bad(429, 'Too many rounds. Wait a few minutes and try again.');
+    const { storyId, fresh } = await body(req);
+    const story = stories.find((s) => s.id === storyId);
+    if (!story) throw new Bad(404, 'No such story');
+    const id = randomUUID();
+    const useFresh = fresh === true && allow('fresh', ip, 8, 600_000) && allow('fresh', 'everyone', 300, 86_400_000);
+    const entry = { born: Date.now(), story, round: null };
+    entry.ready = chooseLies(story, useFresh).then(({ lies, source }) => { entry.round = newRound(story, lies); entry.source = source; });
+    rounds.set(id, entry);
+    return send(res, 201, { id, lang: story.lang, title: story.title, page: story.lines.map((l) => l.text), lies: LIES_PER_ROUND });
+  }
+  const entry = rounds.get(path[1]);
+  if (!entry) throw new Bad(404, 'This round has ended. Start a new one.');
+  await entry.ready;
+  const { round, story } = entry;
+  if (req.method === 'GET' && path[2] === 'ready') return send(res, 200, { source: entry.source });
+  if (req.method === 'GET' && path[2] === 'voice') {
+    const i = Number(path[3]);
+    if (!Number.isInteger(i) || !story.lines[i]) throw new Bad(404, 'No such line');
+    return sendVoice(res, { text: round.spoken(i), tone: story.lines[i].tone }, story.lang);
+  }
+  if (req.method !== 'POST') throw new Bad(405, 'Use POST');
+  const data = await body(req);
+  if (path[2] === 'object') {
+    const { line, elapsedMs } = data;
+    if (!Number.isInteger(line) || !story.lines[line] || !Number.isFinite(elapsedMs)) throw new Bad(400, 'Say which line');
+    if (entry.over) throw new Bad(409, 'The envelope is already open.');
+    if (round.open !== null) throw new Bad(409, 'Answer "Pakka?" first.');
+    if (++round.objections > MAX_OBJECTIONS) throw new Bad(429, 'That is enough objections for one story.');
+    round.open = targetOf(round, line, elapsedMs);
+    round.retried = false;
+    round.resume = round.open < line ? line : line + 1;
+    return send(res, 200, { ok: true });
+  }
+  if (path[2] === 'claim') {
+    if (round.open === null) throw new Bad(409, 'Call "Jhooth!" first.');
+    if (data.withdraw === true) { round.open = null; return send(res, 200, { kind: 'withdraw', resume: round.resume, score: round.score }); }
+    const claim = String(data.text ?? '').slice(0, 300), target = round.open;
+    let p = 0, judge = 'words';
+    if (correctionIn(claim)) {
+      p = wordOnlyJudge(round, target, claim);
+      if (sarvam.hasKey()) {
+        try {
+          p = await sarvam.decide({ PAGE: story.lines[target].text, NARRATOR: round.spoken(target), PLAYER: claim }, claimQuestion(round, target));
+          judge = 'prism';
+        } catch (e) { warn('Prism failed, comparing words instead', e); }
+      }
+    }
+    if (round.open !== target) throw new Bad(409, 'Already settled.');
+    const verdict = settle(round, target, claim, p);
+    return send(res, 200, { ...verdict, heard: claim, judge, resume: round.resume, score: round.score });
+  }
+  if (path[2] === 'finish') { entry.over = true; return send(res, 200, { lies: reveal(round), score: round.score }); }
+  throw new Bad(404, 'Not found');
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const SAFE = {
+  'Content-Security-Policy': "default-src 'self'; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+};
+export const server = createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SAFE)) res.setHeader(k, v);
+  try {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (path.startsWith('/api/')) return await api(req, res, path.slice(5).split('/'));
+    const file = normalize(join(root, 'public', path === '/' ? 'index.html' : path));
+    if (!file.startsWith(join(root, 'public')) || !TYPES[extname(file)]) throw new Bad(404, 'Not found');
+    const data = await readFile(file).catch(() => { throw new Bad(404, 'Not found'); });
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] });
+    res.end(data);
+  } catch (e) {
+    const status = e instanceof Bad ? e.status : e instanceof URIError ? 400 : 500;
+    if (status === 500) console.error(e);
+    if (!res.headersSent) send(res, status, { error: status === 500 ? 'Something broke on the server. Try again.' : e.message });
+    else res.end();
+  }
+});
+
+// Microphone relay: browser PCM -> Saaras Realtime -> transcripts. No audio is stored.
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16_000 });
+server.on('upgrade', (req, socket, head) => {
+  const deny = (s) => { socket.write(`HTTP/1.1 ${s}\r\nConnection: close\r\n\r\n`); socket.destroy(); };
+  let url, sameSite = false;
+  try { url = new URL(req.url, 'http://x'); sameSite = new URL(req.headers.origin).host === req.headers.host; } catch { /* denied below */ }
+  const entry = url?.pathname === '/mic' && rounds.get(url.searchParams.get('round'));
+  if (!sameSite || !entry) return deny('403 Forbidden');
+  if (!sarvam.hasKey()) return deny('503 Service Unavailable');
+  if (entry.mic || !allow('mic', ipOf(req), 30, 600_000) || !allow('mic', 'everyone', 1000, 86_400_000)) return deny('429 Too Many Requests');
+  entry.mic = true;
+  wss.handleUpgrade(req, socket, head, (client) => relay(client, entry));
+});
+function relay(client, entry) {
+  const names = [...new Set(entry.story.lines.flatMap((l) => l.text.match(/[\p{L}\p{M}]{4,}/gu) ?? []))].slice(0, 44);
+  const up = sarvam.listen(entry.story.lang, ['झूठ', 'jhooth', 'पक्का', ...names]);
+  const close = () => { entry.mic = false; clearTimeout(timer); client.close(); if (up.readyState === up.CONNECTING) up.terminate(); else up.close(); };
+  const timer = setTimeout(close, MIC_MS);
+  const tell = (m) => client.readyState === client.OPEN && client.send(JSON.stringify(m));
+  client.on('message', (pcm, binary) => {
+    if (binary && up.readyState === up.OPEN) up.send(JSON.stringify({ event: 'audio_input', audio: pcm.toString('base64') }));
+  });
+  up.on('open', () => tell({ type: 'ready' }));
+  up.on('message', (raw) => {
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.event === 'transcript.partial' || m.event === 'transcript.final') tell({ type: m.event.slice(11), text: String(m.text ?? '') });
+    else if (m.event === 'error') console.warn(`Saaras: ${m.code} ${m.message}`);
+  });
+  up.on('error', (e) => { warn('Saaras connection', e); close(); });
+  up.on('close', close); client.on('close', close); client.on('error', close);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT) || 3000;
+  server.listen(port, () => console.log(`Jhooth: http://localhost:${port}  (${sarvam.hasKey() ? 'Sarvam key found' : 'no Sarvam key: browser voice, tap and type only'})`));
+}

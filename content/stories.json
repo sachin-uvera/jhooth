@@ -1,0 +1,83 @@
+[
+  {
+    "id": "bandar", "lang": "hi-IN", "title": "बंदर और मगरमच्छ", "about": "The monkey and the crocodile, in Hindi",
+    "lines": [
+      { "text": "नदी के किनारे जामुन के पेड़ पर एक बंदर रहता था।" },
+      { "text": "वह रोज़ अपने दोस्त मगरमच्छ को मीठे जामुन खिलाता था।", "tone": "happy" },
+      { "text": "एक दिन मगरमच्छ कुछ जामुन अपनी पत्नी के लिए ले गया।" },
+      { "text": "पत्नी बोली, इतने मीठे फल खाने वाले का कलेजा कितना मीठा होगा!", "tone": "whisper" },
+      { "text": "मगरमच्छ ने दावत का बहाना बनाकर बंदर को पीठ पर बिठा लिया।" },
+      { "text": "बीच नदी में उसने बंदर को सारी बात सच-सच बता दी।", "tone": "fear" },
+      { "text": "बंदर बोला, अरे, कलेजा तो मैं पेड़ पर ही छोड़ आया!", "tone": "happy" },
+      { "text": "किनारे पहुँचते ही बंदर पेड़ पर चढ़ गया और फिर कभी नीचे नहीं आया।" }
+    ],
+    "lies": [
+      { "line": 1, "text": "वह रोज़ अपने दोस्त मगरमच्छ को खट्टे जामुन खिलाता था।" },
+      { "line": 2, "text": "एक दिन मगरमच्छ कुछ जामुन अपनी माँ के लिए ले गया।" },
+      { "line": 4, "text": "मगरमच्छ ने इलाज का बहाना बनाकर बंदर को पीठ पर बिठा लिया।" },
+      { "line": 6, "text": "बंदर बोला, अरे, कलेजा तो मैं गुफा में ही छोड़ आया!" },
+      { "line": 7, "text": "किनारे पहुँचते ही बंदर जंगल में भाग गया और फिर कभी नीचे नहीं आया।" }
+    ]
+  },
+  {
+    "id": "tenali", "lang": "hi-IN", "title": "तेनालीराम और दो चोर", "about": "Tenali Raman and the two thieves, in Hindi",
+    "lines": [
+      { "text": "एक रात तेनालीराम ने देखा कि उनके बाग़ में दो चोर छिपे हैं।", "tone": "whisper" },
+      { "text": "उन्होंने ज़ोर से पत्नी से कहा, गहनों का संदूक कुएँ में डाल देते हैं!", "tone": "shout" },
+      { "text": "असल में संदूक में सिर्फ़ पत्थर भरे थे।", "tone": "whisper" },
+      { "text": "छपाक की आवाज़ सुनकर चोर कुएँ के पास पहुँचे।" },
+      { "text": "वे सारी रात कुएँ से पानी निकालते रहे।" },
+      { "text": "वह पानी बहकर केले के पेड़ों तक जाता रहा।" },
+      { "text": "सुबह तेनालीराम बोले, धन्यवाद, आज मेरे बाग़ की सिंचाई हो गई!", "tone": "happy" },
+      { "text": "चोर शर्म से सिर झुकाकर वहाँ से भाग गए।" }
+    ],
+    "lies": [
+      { "line": 0, "text": "एक रात तेनालीराम ने देखा कि उनके बाग़ में चार चोर छिपे हैं।" },
+      { "line": 2, "text": "असल में संदूक में सिर्फ़ बर्तन भरे थे।" },
+      { "line": 4, "text": "वे सिर्फ़ एक घंटे तक कुएँ से पानी निकालते रहे।" },
+      { "line": 5, "text": "वह पानी बहकर आम के पेड़ों तक जाता रहा।" },
+      { "line": 7, "text": "चोर ज़ोर से हँसते हुए वहाँ से भाग गए।" }
+    ]
+  },
+  {
+    "id": "jackal", "lang": "en-IN", "title": "The Blue Jackal", "about": "A Panchatantra tale, in English",
+    "lines": [
+      { "text": "One night, a hungry jackal crept into a village to find food." },
+      { "text": "Dogs chased him, and he jumped into a tub of blue dye.", "tone": "fear" },
+      { "text": "By morning he was blue from his ears to his tail." },
+      { "text": "In the forest, even the lion was afraid of this strange animal.", "tone": "whisper" },
+      { "text": "The jackal said the gods had sent him to be their king.", "tone": "happy" },
+      { "text": "He sent all the other jackals away, in case they knew him." },
+      { "text": "One rainy evening, he heard his old pack howling far away." },
+      { "text": "He forgot himself and howled back, and everyone knew the truth." }
+    ],
+    "lies": [
+      { "line": 0, "text": "One night, a hungry jackal crept into a palace to find food." },
+      { "line": 1, "text": "Children chased him, and he jumped into a tub of blue dye." },
+      { "line": 3, "text": "In the forest, even the elephant was afraid of this strange animal." },
+      { "line": 5, "text": "He kept all the other jackals close, in case they needed him." },
+      { "line": 6, "text": "One hot afternoon, he heard his old pack howling far away." },
+      { "line": 7, "text": "He forgot himself and laughed out loud, and everyone knew the truth." }
+    ]
+  },
+  {
+    "id": "lion", "lang": "en-IN", "title": "The Lion and the Rabbit", "about": "A Panchatantra tale, in English",
+    "lines": [
+      { "text": "A fierce lion made the animals send him one meal every day." },
+      { "text": "One morning, it was the turn of a small rabbit." },
+      { "text": "The rabbit walked slowly and arrived very late." },
+      { "text": "He said another lion had stopped him on the way.", "tone": "fear" },
+      { "text": "The angry lion demanded to see this rival at once.", "tone": "angry" },
+      { "text": "The rabbit led him to a deep well and told him to look inside.", "tone": "whisper" },
+      { "text": "The lion saw his own reflection and roared at it." },
+      { "text": "Then he jumped in to fight, and the forest was free.", "tone": "happy" }
+    ],
+    "lies": [
+      { "line": 0, "text": "A fierce lion made the animals send him one meal every week." },
+      { "line": 2, "text": "The rabbit ran quickly and arrived very early." },
+      { "line": 3, "text": "He said a hunter had stopped him on the way." },
+      { "line": 5, "text": "The rabbit led him to a wide lake and told him to look inside." },
+      { "line": 6, "text": "The lion saw his own reflection and smiled at it." }
+    ]
+  }
+]

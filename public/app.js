@@ -1,0 +1,272 @@
+const $ = (id) => document.getElementById(id);
+const SCREENS = ['home', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
+const player = new Audio();
+let game = null, stories = [], live = false, mic = null, playToken = 0;
+
+const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b)/i;
+const NOT_A_CLAIM = /^(पक्का|pakka|are you sure|sure|हाँ|हां|haan|yes|yeah|है|hai|\s|[?!।.,])*$/i;
+
+function show(name, focus) {
+  for (const s of SCREENS) $(s).hidden = s !== name;
+  document.body.dataset.screen = name;
+  window.scrollTo(0, 0);
+  if (focus) $(focus).focus();
+}
+function notice(text) { $('notice').textContent = text ?? ''; $('notice').hidden = !text; }
+async function call(path, data) {
+  let res;
+  try { res = await fetch(`/api/${path}`, data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); }
+  catch { throw new Error('No connection. Check your internet, then try again.'); }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error ?? 'Something went wrong. Try again.');
+  return out;
+}
+const guard = (fn) => async (...a) => { try { notice(); await fn(...a); } catch (e) { notice(e.message); } };
+
+/* ---- Voice out ---- */
+// Resolves true when finished, false when interrupted.
+async function say(path, lang) {
+  const token = ++playToken;
+  let res;
+  try { res = await fetch(`/api/${path}`); } catch { throw new Error('No connection. Check your internet, then try again.'); }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'The narrator lost their voice. Try again.');
+  if (token !== playToken) return false;
+  if (res.headers.get('content-type').startsWith('audio/')) {
+    const url = URL.createObjectURL(await res.blob());
+    if (token !== playToken) return false;
+    try {
+      player.src = url; player.volume = 1;
+      if (game) game.lineStart = performance.now();
+      await player.play();
+      await new Promise((done, fail) => {
+        player.onended = player.onpause = done;
+        player.onerror = () => fail(new Error('This clip would not play. Try again.'));
+      });
+    } catch (e) { if (token === playToken) throw e; }
+    finally { URL.revokeObjectURL(url); }
+  } else {
+    const { speak } = await res.json();
+    if (token !== playToken) return false;
+    if (game) game.lineStart = performance.now();
+    await browserVoice(speak, lang);
+  }
+  return token === playToken;
+}
+function browserVoice(text, lang) {
+  notice('Stand-in voice: your browser is reading this, not the Sarvam narrator.');
+  return new Promise((done) => {
+    const ms = 1200 + text.length * 75;
+    const synth = window.speechSynthesis;
+    const voice = synth?.getVoices().find((v) => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
+    game.stopVoice = done;
+    if (!voice) { $('state').textContent = `“${text}”`; return setTimeout(done, ms); }
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice; u.lang = voice.lang; u.onend = u.onerror = done;
+    synth.speak(u);
+    setTimeout(done, ms * 3); // some browsers never fire onend
+  });
+}
+function hush() { playToken++; player.pause(); window.speechSynthesis?.cancel(); game?.stopVoice?.(); }
+
+// iPhones only allow sound that starts inside a tap, so play a moment of silence there.
+function unlockSound() {
+  const wav = new Uint8Array(46);
+  wav.set([82, 73, 70, 70, 38, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 64, 31, 0, 0, 128, 62, 0, 0, 2, 0, 16, 0, 100, 97, 116, 97, 2]);
+  player.src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+  player.play().catch(() => {});
+}
+
+/* ---- Microphone ---- */
+async function openMic() {
+  if (!live) throw new Error('Voice mode needs the Sarvam connection, which is off. You can still tap and type.');
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Error('This browser cannot share its microphone here. You can still tap and type.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  catch { throw new Error('The microphone is blocked. Allow it in your browser settings, or tap and type.'); }
+  const m = { stream };
+  try {
+    m.ctx = new AudioContext({ sampleRate: 16000 });
+    await m.ctx.audioWorklet.addModule('/mic.js');
+    const node = new AudioWorkletNode(m.ctx, 'mic', { numberOfOutputs: 0 });
+    m.ctx.createMediaStreamSource(stream).connect(node);
+    m.ws = new WebSocket(`${location.origin.replace('http', 'ws')}/mic?round=${game.id}`);
+    m.ws.binaryType = 'arraybuffer';
+    node.port.onmessage = ({ data }) => {
+      if (m.ws.readyState === WebSocket.OPEN) m.ws.send(data.pcm);
+      // Dip the narrator while someone talks, so the call is heard clearly.
+      if (!player.paused) player.volume = data.level > 0.06 ? 0.25 : Math.min(1, player.volume + 0.15);
+    };
+    m.ws.onmessage = ({ data }) => heard(JSON.parse(data));
+    await new Promise((ok, no) => {
+      const t = setTimeout(no, 9000);
+      m.ws.addEventListener('message', () => { clearTimeout(t); ok(); }, { once: true });
+      m.ws.addEventListener('close', () => { clearTimeout(t); no(); }, { once: true });
+    });
+    m.ws.onclose = () => { if (mic === m) { closeMic(); hint(); notice('Voice stopped working. Hit the crow instead.'); } };
+    mic = m;
+  } catch { stop(m); throw new Error('Voice could not connect. You can still tap and type.'); }
+}
+function stop(m) { m.stream?.getTracks().forEach((t) => t.stop()); m.ctx?.close(); m.ws?.close(); }
+function closeMic() { const m = mic; mic = null; if (m) stop(m); }
+function heard({ type, text }) {
+  if (!text || !game) return;
+  if (game.phase === 'listening' && CALL.test(text)) return object();
+  if (game.phase === 'pakka' && type === 'final') {
+    const claim = text.replace(CALL, '').replace(/^[\s!।,.?]+/, '').trim();
+    if (NOT_A_CLAIM.test(claim) || claim.split(/\s+/).length < 2) return;
+    $('claim').value = claim;
+    $('heard').textContent = 'That is what I heard. Fix it if I got it wrong.';
+  }
+}
+
+/* ---- The game ---- */
+async function choose(story) {
+  const fresh = $('fresh').checked;
+  const r = await call('rounds', { storyId: story.id, fresh });
+  game = { ...r, story, line: 0, phase: 'reading', lineStart: 0 };
+  $('title').textContent = r.title;
+  $('title').lang = $('page').lang = r.lang.slice(0, 2);
+  $('page').replaceChildren(...r.page.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  $('beads').replaceChildren(...r.page.map(() => document.createElement('i')));
+  $('voice').hidden = !live;
+  $('tap').classList.toggle('main', !live);
+  score({ you: 0, narrator: 0 });
+  show('read', 'title');
+}
+async function begin(withVoice) {
+  const buttons = [$('voice'), $('tap')];
+  buttons.forEach((b) => { b.disabled = true; });
+  unlockSound();
+  let problem;
+  try {
+    if (withVoice) await openMic().catch((e) => { problem = e.message; });
+    delete game.page;
+    $('page').replaceChildren();
+    show('listen');
+    $('state').textContent = $('fresh').checked ? 'Writing new lies…' : 'The narrator clears their throat…';
+    await call(`rounds/${game.id}/ready`);
+    hint();
+    if (problem) notice(problem);
+  } finally { buttons.forEach((b) => { b.disabled = false; }); }
+  await narrate(0);
+}
+function hint() { $('hint').textContent = mic ? 'Shout “Jhooth!” or hit the crow.' : 'Hit the crow, or press the space bar.'; }
+function score(s) { $('score').textContent = `You ${s.you}, narrator ${s.narrator}`; }
+function beads() {
+  [...$('beads').children].forEach((b, i) => { b.className = i < game.line ? 'done' : i === game.line ? 'now' : ''; });
+}
+async function narrate(from) {
+  const g = game;
+  g.phase = 'listening';
+  show('listen');
+  $('state').textContent = 'Listen carefully.';
+  for (g.line = from; g.line < g.story.count; g.line++) {
+    beads();
+    g.lineStart = performance.now();
+    if (!await say(`rounds/${g.id}/voice/${g.line}`, g.lang)) return;
+  }
+  beads();
+  // A last chance to object to the final line.
+  g.line = g.story.count - 1;
+  $('state').textContent = 'That was the last line. Any lie in it?';
+  const token = playToken;
+  await new Promise((r) => setTimeout(r, 2500));
+  if (token === playToken && g === game && g.phase === 'listening') await finish();
+}
+const object = guard(async () => {
+  if (game?.phase !== 'listening') return;
+  game.phase = 'objecting';
+  const elapsedMs = performance.now() - game.lineStart;
+  hush();
+  $('crow').classList.add('bite');
+  setTimeout(() => $('crow').classList.remove('bite'), 400);
+  try { await call(`rounds/${game.id}/object`, { line: game.line, elapsedMs }); }
+  catch (e) { await narrate(game.line).catch(() => {}); throw e; }
+  await new Promise((r) => setTimeout(r, 380));
+  $('claim').value = '';
+  $('claim').lang = game.lang.slice(0, 2);
+  $('heard').textContent = mic ? 'Say it, or type it.' : 'Type it in Hindi or English, or leave it empty if you only have a hunch.';
+  show('pakka', mic ? 'pakkaTitle' : 'claim');
+  await say(`reaction/${game.lang}/pakka`, game.lang);
+  if (game.phase === 'objecting') game.phase = 'pakka';
+});
+const claim = guard(async (withdraw) => {
+  if (!['objecting', 'pakka'].includes(game?.phase)) return;
+  const before = game.phase;
+  game.phase = 'judging';
+  hush();
+  let v;
+  try { v = await call(`rounds/${game.id}/claim`, withdraw ? { withdraw: true } : { text: $('claim').value }); }
+  catch (e) { game.phase = before; throw e; }
+  if (v.kind === 'unsure') {
+    game.phase = 'pakka';
+    $('heard').textContent = 'I could not tell what you meant. Say the detail that was wrong, then send it again.';
+    return $('claim').focus();
+  }
+  score(v.score);
+  game.next = v.resume;
+  if (v.kind === 'withdraw') {
+    show('listen');
+    $('state').textContent = 'Lost your nerve?';
+    await say(`reaction/${game.lang}/withdraw`, game.lang);
+    return proceed();
+  }
+  const [title, why] = {
+    caught: ['Caught! That was a lie.', 'Two points to you, for the catch and the correction.'],
+    half: ['Yes, that was a lie.', 'One point to you. Remember the detail next time for two.'],
+    gloat: ['That one was true.', 'The page disagrees with you, so the narrator takes a point.'],
+    fair: ['The narrator read that line correctly.', 'Nobody scores.'],
+  }[v.kind];
+  $('verdictTitle').textContent = title;
+  $('vPage').textContent = v.page; $('vSpoken').textContent = v.spoken; $('vWhy').textContent = why;
+  $('verdict').querySelector('dl').lang = game.lang.slice(0, 2);
+  $('resume').textContent = game.next < game.story.count ? 'Keep listening' : 'Open the envelope';
+  game.phase = 'verdict';
+  show('verdict', 'verdictTitle');
+  await say(`reaction/${game.lang}/${v.kind}`, game.lang);
+});
+const proceed = () => (game.next < game.story.count ? narrate(game.next) : finish());
+async function finish() {
+  const g = game;
+  g.phase = 'over';
+  closeMic();
+  const r = await call(`rounds/${g.id}/finish`, {});
+  const n = r.lies.filter((l) => l.caught).length;
+  $('revealTitle').textContent = n === 3 ? 'You caught all three lies.' : n ? `You caught ${n} of 3 lies.` : 'You believed every lie.';
+  $('revealScore').textContent = `You ${r.score.you}, narrator ${r.score.narrator}`;
+  $('lies').lang = g.lang.slice(0, 2);
+  $('lies').replaceChildren(...r.lies.map((l) => {
+    const li = document.createElement('li');
+    li.className = l.caught ? '' : 'missed';
+    const add = (tag, text, lang) => { const e = document.createElement(tag); e.textContent = text; if (lang) e.lang = lang; li.append(e); };
+    add('b', l.caught ? 'You caught this' : 'You believed this', 'en');
+    add('span', `Narrator: ${l.spoken}`); add('span', `Page: ${l.page}`);
+    return li;
+  }));
+  show('reveal', 'revealTitle');
+  await say(`reaction/${g.lang}/end`, g.lang);
+}
+
+$('voice').onclick = guard(() => begin(true));
+$('tap').onclick = guard(() => begin(false));
+$('crow').onclick = () => object();
+$('claimForm').onsubmit = (e) => { e.preventDefault(); claim(false); };
+$('withdraw').onclick = () => claim(true);
+$('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return proceed(); } });
+$('again').onclick = guard(() => { hush(); return choose(game.story); });
+$('other').onclick = () => { hush(); notice(); show('home'); };
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && game?.phase === 'listening' && document.activeElement !== $('crow')) { e.preventDefault(); object(); }
+});
+addEventListener('pagehide', closeMic);
+
+guard(async () => {
+  ({ stories, live } = await call('stories'));
+  $('fresh').closest('label').hidden = !live;
+  $('stories').replaceChildren(...stories.map((s) => {
+    const b = document.createElement('button');
+    b.append(Object.assign(document.createElement('b'), { textContent: s.title, lang: s.lang.slice(0, 2) }), Object.assign(document.createElement('span'), { textContent: s.about }));
+    b.onclick = guard(() => choose(s));
+    return b;
+  }));
+})();
