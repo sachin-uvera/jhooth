@@ -6,7 +6,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { added, addStory, AddError, coverOf, goodLies } from './lib/add.js';
-import { claimQuestion, correctionIn, newRound, pickLies, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
+import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -134,6 +134,7 @@ async function api(req, res, path) {
     if (entry.over) throw new Bad(409, 'The envelope is already open.');
     if (round.open !== null) throw new Bad(409, 'Answer "Pakka?" first.');
     if (++round.objections > MAX_OBJECTIONS) throw new Bad(429, 'That is enough objections for one story.');
+    round.line = line;
     round.open = targetOf(round, line, elapsedMs);
     round.retried = false;
     round.resume = round.open < line ? line : line + 1;
@@ -142,18 +143,27 @@ async function api(req, res, path) {
   if (path[2] === 'claim') {
     if (round.open === null) throw new Bad(409, 'Call "Jhooth!" first.');
     if (data.withdraw === true) { round.open = null; return send(res, 200, { kind: 'withdraw', resume: round.resume, score: round.score }); }
-    const claim = String(data.text ?? '').slice(0, 300), target = round.open;
-    let p = 0, judge = 'words';
+    const claim = String(data.text ?? '').slice(0, 300), opened = round.open;
+    let p = 0, target = opened, judge = 'words';
     if (correctionIn(claim)) {
-      p = wordOnlyJudge(round, target, claim);
+      const lines = [opened, ...missedSoFar(round, opened, round.line)];
+      let odds = lines.map((i) => wordOnlyJudge(round, i, claim));
       if (sarvam.hasKey()) {
         try {
-          p = await sarvam.decide({ PAGE: story.lines[target].text, NARRATOR: round.spoken(target), PLAYER: claim }, claimQuestion(round, target));
+          const state = Object.fromEntries([['PLAYER', claim], ...lines.map((i) => [`LINE_${i}`, { PAGE: story.lines[i].text, NARRATOR: round.spoken(i) }])]);
+          const said = await sarvam.decideAll(state, Object.fromEntries(lines.map((i) => [`l${i}`, `Look only at LINE_${i} and PLAYER. ${claimQuestion(round, i)}`])));
+          odds = lines.map((i) => said[`l${i}`]);
           judge = 'prism';
         } catch (e) { warn('Prism failed, comparing words instead', e); }
       }
+      p = odds[0];
+      // People often object a line late. If the correction fits an earlier lie, that is the one they caught.
+      const best = odds.indexOf(Math.max(...odds.slice(1)), 1);
+      const fits = round.planted.has(opened) && !round.caught.has(opened) && p >= 0.65;
+      if (!fits && best > 0 && odds[best] >= 0.65) { target = lines[best]; p = odds[best]; }
     }
-    if (round.open !== target) throw new Bad(409, 'Already settled.');
+    if (round.open !== opened) throw new Bad(409, 'Already settled.');
+    if (target !== opened) round.resume = round.line; // the line they interrupted is read again
     const verdict = settle(round, target, claim, p);
     return send(res, 200, { ...verdict, heard: claim, judge, resume: round.resume, score: round.score });
   }

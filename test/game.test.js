@@ -64,6 +64,14 @@ test('short stories keep their own words, long or unfinished ones do not', async
   assert.equal(asWritten(line.repeat(13).trim()), null);
   assert.equal(asWritten(`${line.repeat(7)}and then`), null);
 });
+test('a late correction can match an earlier missed lie, but not a caught or unheard one', async () => {
+  const { missedSoFar, newRound } = await import('../lib/game.js');
+  const story = { lines: Array.from({ length: 8 }, (_, i) => ({ text: `line ${i}` })) };
+  const round = newRound(story, [{ line: 1, text: 'a' }, { line: 2, text: 'b' }, { line: 6, text: 'c' }]);
+  assert.deepEqual(missedSoFar(round, 3, 3), [2, 1]);
+  round.caught.add(2);
+  assert.deepEqual(missedSoFar(round, 3, 3), [1]);
+});
 test('line numbers are removed, numbers in the story stay', async () => {
   const { unnumbered } = await import('../lib/add.js');
   assert.equal(unnumbered('1. एक बंदर था।'), 'एक बंदर था।');

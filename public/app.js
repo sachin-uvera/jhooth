@@ -7,6 +7,8 @@ const player = new Audio();
 let game = null, stories = [], live = false, mic = null, playToken = 0;
 
 const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b)/i;
+// While someone talks, झूठ is often first heard as जो, जोर, चूट or "Juk". Only trusted while the narrator is on hold for them.
+const NEARLY = /(^|\s)([झजच][ूोु]\S*|j[hou]\S*)[\s।.,!]*$/i;
 const NOT_A_CLAIM = /^(पक्का|pakka|are you sure|sure|हाँ|हां|haan|yes|yeah|है|hai|\s|[?!।.,])*$/i;
 
 function show(name, focus) {
@@ -39,11 +41,14 @@ async function say(path, lang) {
     const url = URL.createObjectURL(await res.blob());
     if (token !== playToken) return false;
     try {
-      player.src = url; player.volume = 1;
+      while (hold) await new Promise((r) => setTimeout(r, 50));
+      if (token !== playToken) return false;
+      player.src = url;
       if (game) game.lineStart = performance.now();
       await player.play();
       await new Promise((done, fail) => {
-        player.onended = player.onpause = done;
+        stopClip = player.onended = done;
+        player.onpause = () => { if (!hold) done(); };
         player.onerror = () => fail(new Error('This clip would not play. Try again.'));
       });
     } catch (e) { if (token === playToken) throw e; }
@@ -70,7 +75,8 @@ function browserVoice(text, lang) {
     setTimeout(done, ms * 3); // some browsers never fire onend
   });
 }
-function hush() { playToken++; player.pause(); window.speechSynthesis?.cancel(); game?.stopVoice?.(); }
+let stopClip;
+function hush() { playToken++; hold = null; player.pause(); stopClip?.(); window.speechSynthesis?.cancel(); game?.stopVoice?.(); }
 
 // iPhones only allow sound that starts inside a tap, so play a moment of silence there.
 function unlockSound() {
@@ -97,8 +103,7 @@ async function openMic() {
     m.ws.binaryType = 'arraybuffer';
     node.port.onmessage = ({ data }) => {
       if (m.ws.readyState === WebSocket.OPEN) m.ws.send(data.pcm);
-      // Dip the narrator while someone talks, so the call is heard clearly.
-      if (!player.paused) player.volume = data.level > 0.06 ? 0.25 : Math.min(1, player.volume + 0.15);
+      listenFor(data.level);
     };
     m.ws.onmessage = ({ data }) => heard(JSON.parse(data));
     await new Promise((ok, no) => {
@@ -110,11 +115,46 @@ async function openMic() {
     mic = m;
   } catch { stop(m); throw new Error('Voice could not connect. You can still tap and type.'); }
 }
+// The narrator stops the moment someone speaks up, because "Jhooth!" is hard to recognise under another voice.
+// `room` is the usual level at the microphone, including any narrator it picks up from a speaker.
+let hold = null, room = 0.01, loud = 0, fussy = 1;
+function listenFor(level) {
+  const now = performance.now();
+  if (hold) {
+    if (level > hold.bar) hold.until = Math.min(now + 1500, hold.since + 5000);
+    else if (now > hold.until) release();
+    return;
+  }
+  if (game?.phase !== 'listening') { loud = 0; return; }
+  const bar = Math.max(0.025, room * 3.5) * fussy;
+  if (level > bar) loud++;
+  else { loud = 0; room += (level - room) * (level < room ? 0.2 : 0.05); }
+  if (loud < 2) return;
+  loud = 0;
+  hold = { bar, since: now, until: now + 1500, resume: !player.paused, elapsedMs: now - 200 - game.lineStart, said: $('state').textContent };
+  $('state').textContent = 'I heard you…';
+  player.pause();
+}
+function release() {
+  const h = hold;
+  hold = null;
+  fussy = Math.min(4, fussy * 1.4); // it was not a call, so take more convincing next time
+  $('state').textContent = h.said;
+  if (h.resume) player.play().catch(() => stopClip?.());
+}
 function stop(m) { m.stream?.getTracks().forEach((t) => t.stop()); m.ctx?.close(); m.ws?.close(); }
-function closeMic() { const m = mic; mic = null; if (m) stop(m); }
+function closeMic() { const m = mic; mic = null; if (hold) release(); if (m) stop(m); }
+// A microphone near a speaker also hears the narrator, so a word that is on the page is not a call.
+function nearly(text) {
+  const word = text.match(NEARLY)?.[2].replace(/[।.,!]+$/, '').toLowerCase();
+  return !!word && !game.alike.some((w) => w.startsWith(word));
+}
 function heard({ type, text }) {
   if (!text || !game) return;
-  if (game.phase === 'listening' && CALL.test(text)) return object();
+  if (game.phase === 'listening') {
+    if (CALL.test(text) || (hold && nearly(text))) return object();
+    if (hold && type === 'final') return release();
+  }
   if (game.phase === 'pakka' && type === 'final') {
     const claim = text.replace(CALL, '').replace(/^[\s!।,.?]+/, '').trim();
     if (NOT_A_CLAIM.test(claim) || claim.split(/\s+/).length < 2) return;
@@ -128,6 +168,7 @@ async function choose(story) {
   const fresh = $('fresh').checked;
   music(false);
   const r = await call('rounds', { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
+  room = 0.01; fussy = 1;
   game = { ...r, story, line: 0, phase: 'reading', lineStart: 0 };
   $('title').textContent = r.title;
   $('title').lang = $('page').lang = r.lang.slice(0, 2);
@@ -147,6 +188,8 @@ async function begin(withVoice) {
   let problem;
   try {
     if (withVoice) await openMic().catch((e) => { problem = e.message; });
+    // The page is forgotten so nobody can peek. Only its words that sound like a call are kept.
+    game.alike = game.page.join(' ').toLowerCase().split(/[\s।.,!?"'“”‘’;:-]+/).filter((w) => NEARLY.test(w));
     delete game.page;
     $('page').replaceChildren();
     scene(game.story.art, 'playing');
@@ -196,7 +239,7 @@ async function ending() {
 const object = guard(async () => {
   if (game?.phase !== 'listening') return;
   game.phase = 'objecting';
-  const elapsedMs = game.ended ? 60_000 : performance.now() - game.lineStart;
+  const elapsedMs = game.ended ? 60_000 : hold?.elapsedMs ?? performance.now() - game.lineStart;
   hush();
   $('crow').classList.add('bite');
   setTimeout(() => $('crow').classList.remove('bite'), 400);
