@@ -155,7 +155,7 @@ async function begin(withVoice) {
   } finally { buttons.forEach((b) => { b.disabled = false; }); }
   await narrate(0);
 }
-function hint() { $('hint').textContent = mic ? 'Shout “Jhooth!” or hit the crow.' : 'Hit the crow, or press the space bar.'; }
+function hint() { $('hint').textContent = mic ? 'Shout “Jhooth!” or hit the crow.' : matchMedia('(hover: hover)').matches ? 'Hit the crow, or press the space bar.' : 'Heard a lie? Tap the crow.'; }
 function score(s) { $('score').textContent = `You ${s.you}, narrator ${s.narrator}`; }
 function beads() {
   [...$('beads').children].forEach((b, i) => { b.className = i < game.line ? 'done' : i === game.line ? 'now' : ''; });
@@ -163,6 +163,8 @@ function beads() {
 async function narrate(from) {
   const g = game;
   g.phase = 'listening';
+  g.ended = false;
+  $('open').hidden = true;
   show('listen');
   $('state').textContent = 'Listen carefully.';
   for (g.line = from; g.line < g.story.count; g.line++) {
@@ -170,18 +172,28 @@ async function narrate(from) {
     g.lineStart = performance.now();
     if (!await say(`rounds/${g.id}/voice/${g.line}`, g.lang)) return;
   }
+  await ending();
+}
+// The player opens the envelope. Until then they can still object to the last line.
+async function ending() {
+  const g = game;
   beads();
-  // A last chance to object to the final line.
   g.line = g.story.count - 1;
-  $('state').textContent = 'That was the last line. Any lie in it?';
+  g.phase = 'listening';
+  g.ended = true;
+  $('open').hidden = false;
+  const last = 'That was the last line. Was it true?';
+  $('state').textContent = last;
+  if (!await say(`reaction/${g.lang}/end`, g.lang)) return;
+  $('state').textContent = last;
   const token = playToken;
-  await new Promise((r) => setTimeout(r, 2500));
-  if (token === playToken && g === game && g.phase === 'listening') await finish();
+  await new Promise((r) => setTimeout(r, 4000));
+  if (token === playToken && mic) { closeMic(); hint(); } // do not keep listening while the envelope waits
 }
 const object = guard(async () => {
   if (game?.phase !== 'listening') return;
   game.phase = 'objecting';
-  const elapsedMs = performance.now() - game.lineStart;
+  const elapsedMs = game.ended ? 60_000 : performance.now() - game.lineStart;
   hush();
   $('crow').classList.add('bite');
   setTimeout(() => $('crow').classList.remove('bite'), 400);
@@ -231,12 +243,13 @@ const claim = guard(async (withdraw) => {
   show('verdict', 'verdictTitle');
   await say(`reaction/${game.lang}/${v.kind}`, game.lang);
 });
-const proceed = () => (game.next < game.story.count ? narrate(game.next) : finish());
+const proceed = () => (game.next < game.story.count ? narrate(game.next) : ending());
 async function finish() {
   const g = game;
-  g.phase = 'over';
+  hush();
   closeMic();
   const r = await call(`rounds/${g.id}/finish`, {});
+  g.phase = 'over';
   const n = r.lies.filter((l) => l.caught).length;
   $('revealTitle').textContent = n === 3 ? 'You caught all three lies.' : n ? `You caught ${n} of 3 lies.` : 'You believed every lie.';
   $('revealScore').textContent = `You ${r.score.you}, narrator ${r.score.narrator}`;
@@ -251,7 +264,6 @@ async function finish() {
   }));
   focus();
   show('reveal', 'revealTitle');
-  await say(`reaction/${g.lang}/end`, g.lang);
 }
 
 $('voice').onclick = guard(() => begin(true));
@@ -259,11 +271,12 @@ $('tap').onclick = guard(() => begin(false));
 $('crow').onclick = () => object();
 $('claimForm').onsubmit = (e) => { e.preventDefault(); claim(false); };
 $('withdraw').onclick = () => claim(true);
-$('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return proceed(); } });
+$('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return game.next < game.story.count ? proceed() : finish(); } });
+$('open').onclick = guard(finish);
 $('again').onclick = guard(() => { hush(); return choose(game.story); });
 $('other').onclick = () => { hush(); notice(); scene(game.story.art, 'whole'); show('home'); };
 addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && game?.phase === 'listening' && document.activeElement !== $('crow')) { e.preventDefault(); object(); }
+  if (e.code === 'Space' && game?.phase === 'listening' && !document.activeElement.matches('button')) { e.preventDefault(); object(); }
 });
 addEventListener('pagehide', closeMic);
 
