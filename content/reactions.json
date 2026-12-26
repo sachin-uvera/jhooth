@@ -1,22 +1,22 @@
 {
   "hi-IN": {
-    "voice": "ashok_hi_character",
-    "pakka": { "text": "पक्का?", "tone": "whisper" },
-    "caught": { "text": "अरे! पकड़ लिया। हाँ, वह झूठ था।", "tone": "sad" },
-    "half": { "text": "ठीक है, झूठ तो था। पर असली बात यह थी।", "tone": "sad" },
-    "gloat": { "text": "हा हा! यह तो सच था। किताब खुद देख लो।", "tone": "happy" },
-    "fair": { "text": "चलो, बराबर। किताब में यह लिखा है।" },
-    "withdraw": { "text": "अच्छा, डर गए? आगे सुनो।", "tone": "happy" },
-    "end": { "text": "कहानी ख़त्म। अब लिफ़ाफ़ा खोलो।", "tone": "whisper" }
+    "voice": "shubh_hi_stories_mixed",
+    "pakka": {"text": "पक्का?", "tone": "whisper"},
+    "caught": {"text": "अरे! पकड़ लिया। हाँ, वह झूठ था।", "tone": "sad"},
+    "half": {"text": "ठीक है, झूठ तो था। पर असली बात यह थी।", "tone": "sad"},
+    "gloat": {"text": "हा हा! यह तो सच था। किताब खुद देख लो।"},
+    "fair": {"text": "चलो, बराबर। किताब में यह लिखा है।"},
+    "withdraw": {"text": "अच्छा, डर गए? आगे सुनो।"},
+    "end": {"text": "कहानी ख़त्म। अब लिफ़ाफ़ा खोलो।", "tone": "whisper"}
   },
   "en-IN": {
     "voice": "dev_en_conversational",
-    "pakka": { "text": "Pakka? Are you sure?", "tone": "whisper" },
-    "caught": { "text": "Oh no. You caught me. Yes, that was a lie.", "tone": "sad" },
-    "half": { "text": "Fine, it was a lie. But here is what really happened.", "tone": "sad" },
-    "gloat": { "text": "Ha! That one was true. Look at the page yourself.", "tone": "happy" },
-    "fair": { "text": "Let us call it even. This is what the page says." },
-    "withdraw": { "text": "Lost your nerve? Then keep listening.", "tone": "happy" },
-    "end": { "text": "The end. Now open the envelope.", "tone": "whisper" }
+    "pakka": {"text": "Pakka? Are you sure?", "tone": "whisper"},
+    "caught": {"text": "Oh no. You caught me. Yes, that was a lie.", "tone": "sad"},
+    "half": {"text": "Fine, it was a lie. But here is what really happened.", "tone": "sad"},
+    "gloat": {"text": "Ha! That one was true. Look at the page yourself.", "tone": "happy"},
+    "fair": {"text": "Let us call it even. This is what the page says."},
+    "withdraw": {"text": "Lost your nerve? Then keep listening.", "tone": "happy"},
+    "end": {"text": "The end. Now open the envelope.", "tone": "whisper"}
   }
 }

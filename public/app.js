@@ -1,3 +1,5 @@
+import { focus, place, scene, thumb } from '/puzzle.js';
+
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['home', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
 const player = new Audio();
@@ -131,6 +133,7 @@ async function choose(story) {
   $('voice').hidden = !live;
   $('tap').classList.toggle('main', !live);
   score({ you: 0, narrator: 0 });
+  scene(story.id, 'whole');
   show('read', 'title');
 }
 async function begin(withVoice) {
@@ -142,6 +145,7 @@ async function begin(withVoice) {
     if (withVoice) await openMic().catch((e) => { problem = e.message; });
     delete game.page;
     $('page').replaceChildren();
+    scene(game.story.id, 'playing');
     show('listen');
     $('state').textContent = $('fresh').checked ? 'Writing new lies…' : 'The narrator clears their throat…';
     await call(`rounds/${game.id}/ready`);
@@ -204,6 +208,7 @@ const claim = guard(async (withdraw) => {
     return $('claim').focus();
   }
   score(v.score);
+  if (v.kind === 'caught' || v.kind === 'half') place();
   game.next = v.resume;
   if (v.kind === 'withdraw') {
     show('listen');
@@ -212,8 +217,8 @@ const claim = guard(async (withdraw) => {
     return proceed();
   }
   const [title, why] = {
-    caught: ['Caught! That was a lie.', 'Two points to you, for the catch and the correction.'],
-    half: ['Yes, that was a lie.', 'One point to you. Remember the detail next time for two.'],
+    caught: ['Caught! That was a lie.', 'Two points and a puzzle piece, for the catch and the correction.'],
+    half: ['Yes, that was a lie.', 'One point and a puzzle piece. Remember the detail next time for two points.'],
     gloat: ['That one was true.', 'The page disagrees with you, so the narrator takes a point.'],
     fair: ['The narrator read that line correctly.', 'Nobody scores.'],
   }[v.kind];
@@ -243,6 +248,7 @@ async function finish() {
     add('span', `Narrator: ${l.spoken}`); add('span', `Page: ${l.page}`);
     return li;
   }));
+  focus();
   show('reveal', 'revealTitle');
   await say(`reaction/${g.lang}/end`, g.lang);
 }
@@ -254,7 +260,7 @@ $('claimForm').onsubmit = (e) => { e.preventDefault(); claim(false); };
 $('withdraw').onclick = () => claim(true);
 $('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return proceed(); } });
 $('again').onclick = guard(() => { hush(); return choose(game.story); });
-$('other').onclick = () => { hush(); notice(); show('home'); };
+$('other').onclick = () => { hush(); notice(); scene(game.story.id, 'whole'); show('home'); };
 addEventListener('keydown', (e) => {
   if (e.code === 'Space' && game?.phase === 'listening' && document.activeElement !== $('crow')) { e.preventDefault(); object(); }
 });
@@ -263,9 +269,10 @@ addEventListener('pagehide', closeMic);
 guard(async () => {
   ({ stories, live } = await call('stories'));
   $('fresh').closest('label').hidden = !live;
+  scene(stories[Math.floor(Math.random() * stories.length)].id, 'whole');
   $('stories').replaceChildren(...stories.map((s) => {
     const b = document.createElement('button');
-    b.append(Object.assign(document.createElement('b'), { textContent: s.title, lang: s.lang.slice(0, 2) }), Object.assign(document.createElement('span'), { textContent: s.about }));
+    b.append(thumb(s.id), Object.assign(document.createElement('b'), { textContent: s.title, lang: s.lang.slice(0, 2) }), Object.assign(document.createElement('span'), { textContent: s.about }));
     b.onclick = guard(() => choose(s));
     return b;
   }));
