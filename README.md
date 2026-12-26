@@ -48,6 +48,6 @@ A line is a lie only if it differs from the page, which ordinary code checks. Th
 
 ## Credits
 
-[Catch the AI](https://github.com/DIVI-AgentEmpire/catch-the-ai) also plants mistakes for learners to find. We used none of its code. Fonts: Rozha One and Mukta, under the SIL Open Font License (in `public/fonts`).
+[Catch the AI](https://github.com/DIVI-AgentEmpire/catch-the-ai) also plants mistakes for learners to find. We used none of its code. The landing-page tune is our own, written as notes in `public/music.js`. Fonts: Rozha One and Mukta, under the SIL Open Font License (in `public/fonts`).
 
 MIT licence.

@@ -1,3 +1,4 @@
+import { music, musicButton } from '/music.js';
 import { focus, place, scene, thumb } from '/puzzle.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,7 @@ const NOT_A_CLAIM = /^(पक्का|pakka|are you sure|sure|हाँ|हा�
 function show(name, focus) {
   for (const s of SCREENS) $(s).hidden = s !== name;
   document.body.dataset.screen = name;
+  music(name === 'home' || name === 'add');
   window.scrollTo(0, 0);
   if (focus) $(focus).focus();
 }
@@ -124,7 +126,8 @@ function heard({ type, text }) {
 /* ---- The game ---- */
 async function choose(story) {
   const fresh = $('fresh').checked;
-  const r = await call('rounds', { storyId: story.id, fresh });
+  music(false);
+  const r = await call('rounds', { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
   game = { ...r, story, line: 0, phase: 'reading', lineStart: 0 };
   $('title').textContent = r.title;
   $('title').lang = $('page').lang = r.lang.slice(0, 2);
@@ -325,6 +328,8 @@ $('addForm').onsubmit = async (e) => {
   finally { $('addButton').disabled = false; }
 };
 
+musicButton($('music'));
+music(true);
 guard(async () => {
   await list();
   scene(stories[Math.floor(Math.random() * 4)].art, 'whole');
