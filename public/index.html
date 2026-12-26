@@ -124,12 +124,12 @@
   </section>
 
   <section id="pakka" hidden>
-    <h2 id="pakkaTitle" tabindex="-1"><span lang="hi">पक्का?</span> Are you sure?</h2>
+    <h2 id="pakkaTitle" tabindex="-1"></h2>
     <form id="claimForm">
-      <label for="claim">What really happened?</label>
+      <label for="claim">What did the page say?</label>
       <input id="claim" maxlength="300" autocomplete="off" enterkeyhint="done">
       <p class="small" id="heard" aria-live="polite"></p>
-      <div class="row">
+      <div class="row" id="claimButtons">
         <button class="main">That's what the page said</button>
         <button type="button" id="withdraw">I take it back</button>
       </div>

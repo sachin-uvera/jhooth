@@ -2,7 +2,7 @@
 
 **The audiobook that lies to you. Catch it.**
 
-Read a short folk tale. The page disappears, and a smug narrator reads it back with three lies hidden inside. Hear one, shout "Jhooth!", and the narrator stops: "Pakka?" Are you sure? Say what really happened, and the page settles it.
+Read a short folk tale. The page disappears, and a smug narrator reads it back with three lies hidden inside. Hear one, shout "Jhooth!", and the narrator stops. Say what really happened. "Pakka?" Are you sure? Then the page settles it.
 
 *झूठ बोले कौवा काटे:* tell a lie and the crow will bite. So the crow is the buzzer.
 

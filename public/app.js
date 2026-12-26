@@ -156,8 +156,12 @@ function heard({ type, text }) {
     if (hold && type === 'final') return release();
   }
   if (game.phase === 'pakka' && type === 'final') {
-    const claim = text.replace(CALL, '').replace(/^[\s!।,.?]+/, '').trim();
-    if (NOT_A_CLAIM.test(claim) || claim.split(/\s+/).length < 2) return;
+    // Just after a call, words before "Jhooth!" may be the narrator, heard through the speaker.
+    const at = text.search(CALL), early = performance.now() - game.calledAt < 1500;
+    if (at < 0 && early) return;
+    const tidy = (s) => s.replace(CALL, '').replace(/^[\s!।,.?]+|[\s!।,.?]+$/g, '');
+    const claim = (at < 0 ? '' : tidy(text.slice(at))) || (early ? '' : tidy(text));
+    if (NOT_A_CLAIM.test(claim) || (claim.split(/\s+/).length < 2 && NEARLY.test(claim))) return;
     $('claim').value = claim;
     $('heard').textContent = 'That is what I heard. Fix it if I got it wrong.';
   }
@@ -251,20 +255,35 @@ const object = guard(async () => {
   $('claim').value = '';
   $('claim').lang = game.lang.slice(0, 2);
   $('heard').textContent = mic ? 'Say it, or type it.' : 'Type it in Hindi or English, or leave it empty if you only have a hunch.';
+  asking(false);
+  game.asked = false;
+  game.calledAt = performance.now();
+  game.phase = 'pakka';
   show('pakka', mic ? 'pakkaTitle' : 'claim');
-  await say(`reaction/${game.lang}/pakka`, game.lang);
-  if (game.phase === 'objecting') game.phase = 'pakka';
 });
+// First the answer, then the doubt: "Pakka?" is asked once, after the player has committed.
+function asking(sure) {
+  $('pakkaTitle').innerHTML = sure ? '<span lang="hi">पक्का?</span> Are you sure?' : 'What really happened?';
+  $('claimButtons').hidden = sure;
+}
 const claim = guard(async (withdraw) => {
-  if (!['objecting', 'pakka'].includes(game?.phase)) return;
-  const before = game.phase;
+  if (game?.phase !== 'pakka') return;
   game.phase = 'judging';
   hush();
+  let doubt;
+  if (!withdraw && !game.asked) {
+    game.asked = true;
+    asking(true);
+    $('pakkaTitle').focus();
+    doubt = say(`reaction/${game.lang}/pakka`, game.lang).catch(() => {});
+  }
   let v;
   try { v = await call(`rounds/${game.id}/claim`, withdraw ? { withdraw: true } : { text: $('claim').value }); }
-  catch (e) { game.phase = before; throw e; }
+  catch (e) { hush(); asking(false); game.phase = 'pakka'; throw e; }
+  await doubt;
   if (v.kind === 'unsure') {
     game.phase = 'pakka';
+    asking(false);
     $('heard').textContent = 'I could not tell what you meant. Say the detail that was wrong, then send it again.';
     return $('claim').focus();
   }
