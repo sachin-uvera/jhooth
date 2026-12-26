@@ -6,7 +6,8 @@ const SCREENS = ['home', 'add', 'quick', 'lie', 'dare', 'read', 'listen', 'pakka
 const player = new Audio();
 let game = null, stories = [], live = false, mic = null, playToken = 0, lying = false;
 
-const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b)/i;
+// The same words as in lib/game.js: a test keeps the two in step.
+const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b|ಸುಳ್ಳ|[ಜಝ]ೂ[ಟಠತಥ]|అబద్ధ|అబద్ద|[జఝ]ూ[టఠతథ]|खोट[ंेा]|মিথ্য|[জঝ][ুূ][টঠত]|നുണ|കള്ളം|[ജഝ]ൂ[ടഠതഥ]|பொய்|ஜூ[டத]|ମିଛ|[ଜଝ][ୁୂ][ଟଠତ])/i;
 // While someone talks, झूठ is often first heard as जो, जोर, चूट or "Juk". Only trusted while the narrator is on hold for them.
 const NEARLY = /(^|\s)([झजच][ूोु]\S*|j[hou]\S*)[\s।.,!]*$/i;
 const NOT_A_CLAIM = /^(पक्का|pakka|are you sure|sure|हाँ|हां|haan|yes|yeah|है|hai|\s|[?!।.,])*$/i;
@@ -493,7 +494,13 @@ async function list() {
     b.onclick = onclick;
     return b;
   };
-  $('stories').replaceChildren(...stories.map((s) => tile(thumb(s.id, s.art), s.title, s.about, s.lang.slice(0, 2), guard(() => (lying ? lieAbout(s) : choose(s))))));
+  const pick = (s) => guard(() => (lying ? lieAbout(s) : choose(s)));
+  const other = (s) => s.id.startsWith('jackal-');
+  $('stories').replaceChildren(...stories.filter((s) => !other(s)).map((s) => tile(thumb(s.id, s.art), s.title, s.about, s.lang.slice(0, 2), pick(s))));
+  $('langs').replaceChildren(...stories.filter(other).map((s) => {
+    const code = s.lang.slice(0, 2);
+    return Object.assign(document.createElement('button'), { lang: code, title: s.about, textContent: code === 'or' ? 'ଓଡ଼ିଆ' : new Intl.DisplayNames(code, { type: 'language' }).of(code), onclick: pick(s) });
+  }));
   if (live) $('stories').append(tile(thumb('add', '/art/add.svg'), 'Add a story', 'Choose one from StoryWeaver', 'en', () => { notice(); show('add', 'addTitle'); }));
 }
 $('addBack').onclick = () => { notice(); show('home'); };

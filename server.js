@@ -57,10 +57,10 @@ async function chooseLies(story, fresh) {
 
 const find = async (id) => stories.find((s) => s.id === id) ?? await added(String(id));
 
-/** The ten-second taste: one line, from the recorded tales. The first is always a lie in English, later ones may be true. */
+/** The ten-second taste: one line, from the Hindi and English tales. The first is always a lie in English, later ones may be true. */
 function quickRound(first) {
   const any = (list) => list[Math.floor(Math.random() * list.length)];
-  const story = any(first ? stories.filter((s) => s.lang === 'en-IN') : stories);
+  const story = any(first ? stories.filter((s) => s.lang === 'en-IN') : stories.filter((s) => /^(hi|en)-/.test(s.lang)));
   const lie = any(story.lies);
   const one = { ...story, lines: [story.lines[lie.line]] };
   const id = randomUUID();
@@ -79,7 +79,7 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-const card = ({ id, lang, title, about, lines, credit, cover }) => ({ id, lang, title, about, count: lines.length, credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id}.svg` });
+const card = ({ id, lang, title, about, lines, credit, cover }) => ({ id, lang, title, about, count: lines.length, credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
 const MAX_FILE = 8e6;
 async function bytesOf(req) {
   const parts = []; let n = 0;

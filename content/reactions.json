@@ -1,68 +1,101 @@
 {
   "hi-IN": {
     "voice": "shubh_hi_stories_mixed",
-    "pakka": {
-      "text": "पक्का?",
-      "tone": "whisper"
-    },
-    "caught": {
-      "text": "अरे! पकड़ लिया। हाँ, वह झूठ था।",
-      "tone": "sad"
-    },
-    "half": {
-      "text": "ठीक है, झूठ तो था। पर असली बात यह थी।",
-      "tone": "sad"
-    },
-    "gloat": {
-      "text": "हा हा! यह तो सच था। किताब खुद देख लो।"
-    },
-    "fair": {
-      "text": "चलो, बराबर। किताब में यह लिखा है।"
-    },
-    "withdraw": {
-      "text": "अच्छा, डर गए? आगे सुनो।"
-    },
-    "end": {
-      "text": "कहानी ख़त्म। अब लिफ़ाफ़ा खोलो।",
-      "tone": "whisper"
-    },
-    "fooled": {
-      "text": "हा हा! मान ली मेरी बात? किताब में कुछ और लिखा था।",
-      "tone": "happy"
-    }
+    "pakka": { "text": "पक्का?", "tone": "whisper" },
+    "caught": { "text": "अरे! पकड़ लिया। हाँ, वह झूठ था।", "tone": "sad" },
+    "half": { "text": "ठीक है, झूठ तो था। पर असली बात यह थी।", "tone": "sad" },
+    "gloat": { "text": "हा हा! यह तो सच था। किताब खुद देख लो।" },
+    "fair": { "text": "चलो, बराबर। किताब में यह लिखा है।" },
+    "withdraw": { "text": "अच्छा, डर गए? आगे सुनो।" },
+    "end": { "text": "कहानी ख़त्म। अब लिफ़ाफ़ा खोलो।", "tone": "whisper" },
+    "fooled": { "text": "हा हा! मान ली मेरी बात? किताब में कुछ और लिखा था।", "tone": "happy" }
   },
   "en-IN": {
     "voice": "dev_en_conversational",
-    "pakka": {
-      "text": "Pakka? Are you sure?",
-      "tone": "whisper"
-    },
-    "caught": {
-      "text": "Oh no. You caught me. Yes, that was a lie.",
-      "tone": "sad"
-    },
-    "half": {
-      "text": "Fine, it was a lie. But here is what really happened.",
-      "tone": "sad"
-    },
-    "gloat": {
-      "text": "Ha! That one was true. Look at the page yourself.",
-      "tone": "happy"
-    },
-    "fair": {
-      "text": "Let us call it even. This is what the page says."
-    },
-    "withdraw": {
-      "text": "Lost your nerve? Then keep listening.",
-      "tone": "happy"
-    },
-    "end": {
-      "text": "The end. Now open the envelope.",
-      "tone": "whisper"
-    },
-    "fooled": {
-      "text": "Ha! You believed me. That is not what the page said.",
-      "tone": "happy"
-    }
+    "pakka": { "text": "Pakka? Are you sure?", "tone": "whisper" },
+    "caught": { "text": "Oh no. You caught me. Yes, that was a lie.", "tone": "sad" },
+    "half": { "text": "Fine, it was a lie. But here is what really happened.", "tone": "sad" },
+    "gloat": { "text": "Ha! That one was true. Look at the page yourself.", "tone": "happy" },
+    "fair": { "text": "Let us call it even. This is what the page says." },
+    "withdraw": { "text": "Lost your nerve? Then keep listening.", "tone": "happy" },
+    "end": { "text": "The end. Now open the envelope.", "tone": "whisper" },
+    "fooled": { "text": "Ha! You believed me. That is not what the page said.", "tone": "happy" }
+  },
+  "mr-IN": {
+    "voice": "mukul_mr_stories",
+    "pakka": { "text": "नक्की?", "tone": "whisper" },
+    "caught": { "text": "अरे! पकडलंस मला. हो, ते खोटं होतं.", "tone": "sad" },
+    "half": { "text": "ठीक आहे, ते खोटं होतं. पण खरी गोष्ट ही होती.", "tone": "sad" },
+    "gloat": { "text": "हा हा! ते तर खरं होतं. पुस्तकात बघ.", "tone": "happy" },
+    "fair": { "text": "चल, बरोबरी. पुस्तकात हे लिहिलं आहे." },
+    "withdraw": { "text": "काय, घाबरलास? पुढे ऐक.", "tone": "happy" },
+    "end": { "text": "गोष्ट संपली. आता पाकीट उघड.", "tone": "whisper" },
+    "fooled": { "text": "हा हा! माझ्यावर विश्वास ठेवलास? पुस्तकात वेगळंच लिहिलं होतं.", "tone": "happy" }
+  },
+  "kn-IN": {
+    "voice": "chaitra_kn_narration",
+    "pakka": { "text": "ಪಕ್ಕಾ?", "tone": "whisper" },
+    "caught": { "text": "ಅಯ್ಯೋ! ಸಿಕ್ಕಿಬಿದ್ದೆ. ಹೌದು, ಅದು ಸುಳ್ಳು.", "tone": "sad" },
+    "half": { "text": "ಸರಿ, ಅದು ಸುಳ್ಳೇ. ಆದರೆ ನಿಜವಾಗಿ ನಡೆದದ್ದು ಇದು.", "tone": "sad" },
+    "gloat": { "text": "ಹಾ ಹಾ! ಅದು ನಿಜವಾಗಿತ್ತು. ಪುಸ್ತಕ ನೋಡು.", "tone": "happy" },
+    "fair": { "text": "ಸರಿ, ಸಮ ಸಮ. ಪುಸ್ತಕದಲ್ಲಿ ಇದು ಬರೆದಿದೆ." },
+    "withdraw": { "text": "ಏನು, ಹೆದರಿದೆಯಾ? ಮುಂದೆ ಕೇಳು.", "tone": "happy" },
+    "end": { "text": "ಕಥೆ ಮುಗಿಯಿತು. ಈಗ ಲಕೋಟೆ ತೆರೆ.", "tone": "whisper" },
+    "fooled": { "text": "ಹಾ ಹಾ! ನನ್ನ ಮಾತು ನಂಬಿದೆಯಾ? ಪುಸ್ತಕದಲ್ಲಿ ಬೇರೆಯೇ ಇತ್ತು.", "tone": "happy" }
+  },
+  "te-IN": {
+    "voice": "tarun_te_narration",
+    "pakka": { "text": "పక్కా?", "tone": "whisper" },
+    "caught": { "text": "అయ్యో! దొరికిపోయాను. అవును, అది అబద్ధం.", "tone": "sad" },
+    "half": { "text": "సరే, అది అబద్ధమే. కానీ అసలు జరిగింది ఇది.", "tone": "sad" },
+    "gloat": { "text": "హా హా! అది నిజమే. పుస్తకం చూడు.", "tone": "happy" },
+    "fair": { "text": "సరే, సమానం. పుస్తకంలో ఇలా ఉంది." },
+    "withdraw": { "text": "ఏంటి, భయపడ్డావా? ముందుకు విను.", "tone": "happy" },
+    "end": { "text": "కథ అయిపోయింది. ఇప్పుడు కవరు తెరువు.", "tone": "whisper" },
+    "fooled": { "text": "హా హా! నా మాట నమ్మేశావా? పుస్తకంలో వేరేలా ఉంది.", "tone": "happy" }
+  },
+  "bn-IN": {
+    "voice": "bimal_bn_suspense",
+    "pakka": { "text": "পাক্কা?", "tone": "whisper" },
+    "caught": { "text": "এই রে! ধরে ফেললে। হ্যাঁ, ওটা মিথ্যে ছিল।", "tone": "sad" },
+    "half": { "text": "ঠিক আছে, ওটা মিথ্যে ছিল। কিন্তু আসল কথাটা এই।", "tone": "sad" },
+    "gloat": { "text": "হা হা! ওটা তো সত্যি ছিল। বইটা দেখো।", "tone": "happy" },
+    "fair": { "text": "চলো, সমান সমান। বইতে এটাই লেখা আছে।" },
+    "withdraw": { "text": "কী, ভয় পেলে? এরপর শোনো।", "tone": "happy" },
+    "end": { "text": "গল্প শেষ। এবার খামটা খোলো।", "tone": "whisper" },
+    "fooled": { "text": "হা হা! আমার কথা বিশ্বাস করলে? বইতে অন্য কথা লেখা ছিল।", "tone": "happy" }
+  },
+  "ta-IN": {
+    "voice": "aravind_ta_suspense",
+    "pakka": { "text": "நிச்சயமா?", "tone": "whisper" },
+    "caught": { "text": "ஐயோ! மாட்டிக்கிட்டேன். ஆமாம், அது பொய்.", "tone": "sad" },
+    "half": { "text": "சரி, அது பொய்தான். ஆனால் உண்மையில் நடந்தது இது.", "tone": "sad" },
+    "gloat": { "text": "ஹா ஹா! அது உண்மைதான். புத்தகத்தைப் பார்.", "tone": "happy" },
+    "fair": { "text": "சரி, சமம். புத்தகத்தில் இப்படித்தான் இருக்கிறது." },
+    "withdraw": { "text": "என்ன, பயந்துட்டியா? மேலே கேள்.", "tone": "happy" },
+    "end": { "text": "கதை முடிந்தது. இப்போது உறையைத் திற.", "tone": "whisper" },
+    "fooled": { "text": "ஹா ஹா! நான் சொன்னதை நம்பிட்டியா? புத்தகத்தில் வேறு இருந்தது.", "tone": "happy" }
+  },
+  "ml-IN": {
+    "voice": "midhun_ml_companion",
+    "pakka": { "text": "ഉറപ്പാണോ?", "tone": "whisper" },
+    "caught": { "text": "അയ്യോ! പിടിച്ചുപോയി. അതെ, അത് നുണയായിരുന്നു.", "tone": "sad" },
+    "half": { "text": "ശരി, അത് നുണ തന്നെ. പക്ഷേ ശരിക്കും നടന്നത് ഇതാണ്.", "tone": "sad" },
+    "gloat": { "text": "ഹാ ഹാ! അത് സത്യമായിരുന്നു. പുസ്തകം നോക്കൂ.", "tone": "happy" },
+    "fair": { "text": "ശരി, സമാസമം. പുസ്തകത്തിൽ ഇതാണ് എഴുതിയിരിക്കുന്നത്." },
+    "withdraw": { "text": "എന്താ, പേടിച്ചുപോയോ? ബാക്കി കേൾക്കൂ.", "tone": "happy" },
+    "end": { "text": "കഥ കഴിഞ്ഞു. ഇനി കവർ തുറക്കൂ.", "tone": "whisper" },
+    "fooled": { "text": "ഹാ ഹാ! ഞാൻ പറഞ്ഞത് വിശ്വസിച്ചോ? പുസ്തകത്തിൽ വേറെയായിരുന്നു.", "tone": "happy" }
+  },
+  "or-IN": {
+    "voice": "soumya_or_stories",
+    "pakka": { "text": "ପକ୍କା?", "tone": "whisper" },
+    "caught": { "text": "ଆରେ! ଧରିନେଲ। ହଁ, ତାହା ମିଛ ଥିଲା।", "tone": "sad" },
+    "half": { "text": "ଠିକ୍ ଅଛି, ତାହା ମିଛ ଥିଲା। କିନ୍ତୁ ଅସଲ କଥା ଏହା।", "tone": "sad" },
+    "gloat": { "text": "ହା ହା! ତାହା ତ ସତ ଥିଲା। ବହି ଦେଖ।", "tone": "happy" },
+    "fair": { "text": "ଚାଲ, ସମାନ ସମାନ। ବହିରେ ଏହା ଲେଖାଅଛି।" },
+    "withdraw": { "text": "କ'ଣ, ଡରିଗଲ? ଆଗକୁ ଶୁଣ।", "tone": "happy" },
+    "end": { "text": "କାହାଣୀ ସରିଲା। ଏବେ ଲଫାପା ଖୋଲ।", "tone": "whisper" },
+    "fooled": { "text": "ହା ହା! ମୋ କଥା ବିଶ୍ୱାସ କଲ? ବହିରେ ଅଲଗା ଲେଖାଥିଲା।", "tone": "happy" }
   }
 }

@@ -14,6 +14,12 @@ test('every prepared lie is a small real change, and no true line contains the c
     for (const l of s.lines) assert.ok(!isCall(l.text), l.text);
   }
 });
+test('every language can call a lie in its own words, and the page hears the same words as the server', async () => {
+  const { inScript } = await import('../lib/add.js');
+  const page = new RegExp(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').match(/^const CALL = \/(.*)\/i;/m)[1], 'i');
+  for (const s of ['ಸುಳ್ಳು!', 'ಜೂಟ್', 'అబద్ధం!', 'ఝూట్', 'खोटं!', 'खोटे', 'মিথ্যা!', 'মিথ্যে কথা', 'ঝুট', 'നുണ!', 'ജൂട്ട്', 'பொய்!', 'ஜூட்', 'ମିଛ!', 'ଝୁଟ']) assert.ok(isCall(s) && page.test(s), s);
+  for (const s of stories) for (const l of s.lines) assert.ok(!page.test(l.text) && inScript(l.text, s.lang), l.text);
+});
 test('unusable lies are refused', () => {
   assert.ok(!validLie(jackal, { line: 0, text: jackal.lines[0].text }));
   assert.ok(!validLie(jackal, { line: 99, text: 'x' }));
