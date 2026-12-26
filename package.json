@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "The audiobook that lies to you. Catch it.",
   "license": "MIT",
+  "homepage": "https://jhooth-production.up.railway.app",
+  "repository": "github:sachin-uvera/jhooth",
   "private": true,
   "type": "module",
   "engines": {
