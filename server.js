@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { added, addStory, AddError, coverOf, goodLies } from './lib/add.js';
 import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
+import { spend } from './lib/store.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
@@ -30,7 +31,7 @@ function allow(name, who, max, ms) {
   if (!h || now > h.until) hits.set(k, h = { n: 0, until: now + ms });
   return ++h.n <= max;
 }
-const ipOf = (req) => (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']?.split(',').pop().trim()) || req.socket.remoteAddress;
+const ipOf = (req) => (process.env.TRUST_PROXY === '1' && (req.headers['x-real-ip'] ?? req.headers['x-forwarded-for']?.split(',').pop().trim())) || req.socket.remoteAddress;
 const warn = (what, e) => console.warn(`${what}: ${e.message}${e.detail ? ` ${e.detail}` : ''}`);
 class Bad extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
@@ -210,8 +211,11 @@ server.on('upgrade', (req, socket, head) => {
 function relay(client, entry) {
   const names = [...new Set(entry.story.lines.flatMap((l) => l.text.match(/[\p{L}\p{M}]{4,}/gu) ?? []))].slice(0, 44);
   const up = sarvam.listen(entry.story.lang, ['झूठ', 'jhooth', 'पक्का', ...names]);
-  const close = () => { entry.mic = false; clearTimeout(timer); client.close(); if (up.readyState === up.CONNECTING) up.terminate(); else up.close(); };
+  const close = () => { entry.mic = false; clearTimeout(timer); clearInterval(meter); client.close(); if (up.readyState === up.CONNECTING) up.terminate(); else up.close(); };
   const timer = setTimeout(close, MIC_MS);
+  const minute = () => { if (sarvam.hasKey()) spend(0.5); else close(); };
+  const meter = setInterval(minute, 60_000);
+  minute();
   const tell = (m) => client.readyState === client.OPEN && client.send(JSON.stringify(m));
   client.on('message', (pcm, binary) => {
     if (binary && up.readyState === up.OPEN) up.send(JSON.stringify({ event: 'audio_input', audio: pcm.toString('base64') }));

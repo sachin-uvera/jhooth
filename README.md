@@ -44,6 +44,8 @@ A line is a lie only if it differs from the page, which ordinary code checks. Th
 - The app does not save microphone audio. It passes through the server to Sarvam to be turned into text.
 - The narrator is an AI voice.
 - Rounds are kept in memory, so run one server process.
+- Before you put it online, set `JHOOTH_DAILY_RUPEES` so visitors cannot use up your Sarvam credits.
+- On Railway, attach a volume and the app keeps its audio and added stories there.
 - Behind a hosting proxy, set `TRUST_PROXY=1` so limits apply per visitor.
 
 ## Credits
