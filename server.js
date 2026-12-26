@@ -44,13 +44,20 @@ async function chooseLies(story, fresh) {
   const prepared = pickLies(story.lies);
   if (!fresh || !sarvam.hasKey()) return { lies: prepared, source: 'prepared' };
   try {
-    const ideas = (await sarvam.writeLies(story)).filter((l) => validLie(story, l));
-    const ok = (await Promise.all(ideas.map(async (l) => {
-      const p = await sarvam.decide({ PAGE: story.lines[l.line].text, NARRATOR: l.text },
-        'Does the NARRATOR line clearly contradict the PAGE line on one fact, while staying suitable for all ages?');
-      return p >= 0.7 && l;
-    }))).filter(Boolean);
-    const lies = pickLies(ok);
+    const good = [];
+    for (let tries = 0; tries < 2 && new Set(good.map((l) => l.line)).size < LIES_PER_ROUND; tries++) {
+      const ideas = (await sarvam.writeLies(story)).filter((l) => validLie(story, l));
+      const checked = await Promise.all(ideas.map(async (l) => {
+        const state = { PAGE: story.lines[l.line].text, NARRATOR: l.text };
+        const odds = await Promise.all([
+          sarvam.decide(state, 'Does the NARRATOR line clearly contradict the PAGE line on one fact, while staying suitable for all ages?'),
+          sarvam.decide(state, 'Is the NARRATOR line grammatically correct and natural, as a native speaker would say it?'),
+        ]);
+        return odds[0] >= 0.7 && odds[1] >= 0.9 && l; // clumsy Hindi scored 0.80 to 0.86 in our checks, good Hindi 0.93+
+      }));
+      good.push(...checked.filter(Boolean));
+    }
+    const lies = pickLies(good);
     if (lies.length < LIES_PER_ROUND) throw new Error(`only ${lies.length} usable new lies`);
     const voice = reactions[story.lang].voice;
     await Promise.all(lies.map((l) => sarvam.speak({ text: l.text, tone: story.lines[l.line].tone }, story.lang, voice)));
