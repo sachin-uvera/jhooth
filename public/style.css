@@ -154,11 +154,15 @@ section { background: var(--paper); padding: 1.4rem 1.4rem 1.6rem; border-radius
 }
 #puzzle svg { width: 100%; height: 100%; display: block; }
 #puzzle path { fill: none; }
-#puzzle .soft { filter: blur(26px) saturate(1.15); }
+#puzzle svg > image { transition: filter .4s; }
+.asking[data-screen=recall] #puzzle svg > image { filter: blur(26px) saturate(1.15); }
 #puzzle .cut { stroke: #120b45; stroke-opacity: .55; stroke-width: 2.5; }
 #puzzle .light { stroke: #fff; stroke-opacity: .6; stroke-width: 2.5; transform: translate(2px, 2.5px); }
 #puzzle .hole { fill: #120b45; stroke: #000; stroke-opacity: .5; stroke-width: 7; }
 #puzzle .fitted, #stories .fitted { fill: none; stroke: #fff; stroke-width: 4; }
+/* Once it has landed, a piece becomes part of the picture. */
+#puzzle .fitted { animation: settle 1.2s ease-in 1.3s forwards; }
+@keyframes settle { to { stroke: #120b45; stroke-opacity: .55; stroke-width: 2.5; } }
 #stories .fitted { stroke: var(--indigo); }
 .drop { transform-box: fill-box; transform-origin: center; animation: drop .55s cubic-bezier(.3, 1.4, .5, 1) backwards .15s; }
 @keyframes drop { from { transform: translateY(-160px) rotate(-24deg) scale(1.35); opacity: 0; } }

@@ -26,26 +26,23 @@ export const holes = () => (innerWidth < innerHeight ? [[0, 3], [1, 5], [2, 4]] 
 let art = '', layer, placed = 0;
 const picture = (extra = {}) => el('image', { href: art, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice', ...extra });
 
-/** mode: 'whole' shows the full picture; 'playing' blurs it, so it cannot give the answers away. */
+/** mode: 'whole' shows the full picture; 'playing' leaves gaps in it, one for each lie. */
 export function scene(name, mode, gaps = 3) {
   art = name; placed = 0;
   layer = el('g', {});
   const svg = el('svg', { viewBox: '0 0 1200 800', preserveAspectRatio: 'xMidYMid slice' },
-    picture(mode === 'playing' ? { class: 'soft' } : {}),
+    picture(),
     el('path', { d: all, class: 'light' }), el('path', { d: all, class: 'cut' }), layer);
   if (mode === 'playing') holes().slice(0, gaps).forEach(([r, c], i) => layer.append(el('path', { d: piece(r, c), class: 'hole', id: `hole${i}` })));
   document.getElementById('puzzle').replaceChildren(svg);
 }
-/** Drops the next missing piece into place, in focus. */
+/** Drops the next missing piece into place. Lies you believed stay as gaps. */
 export function place() {
   const hole = document.getElementById(`hole${placed}`);
   if (!hole) return;
   const id = `clip${placed++}`, d = hole.getAttribute('d');
   hole.replaceWith(el('g', { class: 'drop' }, el('clipPath', { id }, el('path', { d })), picture({ 'clip-path': `url(#${id})` }), el('path', { d, class: 'fitted' })));
 }
-/** At the end the picture comes into focus. Lies you believed stay as gaps. */
-export const focus = () => document.querySelector('#puzzle .soft')?.classList.remove('soft');
-
 /** A small copy of the whole picture for the shelf, with this many pieces missing. */
 export const mini = (src, gaps) => el('svg', { viewBox: '0 0 1200 800', 'aria-hidden': 'true' }, el('image', { href: src, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice' }),
   el('path', { d: all, class: 'cut' }), ...[[1, 2], [2, 6], [4, 4]].slice(0, gaps).map(([r, c]) => el('path', { d: piece(r, c), class: 'gap' })));

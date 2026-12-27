@@ -1,6 +1,6 @@
 import { newEar } from '/ear.js';
 import { music, musicButton } from '/music.js';
-import { focus, holes, mini, place, scene, thumb } from '/puzzle.js';
+import { holes, mini, place, scene, thumb } from '/puzzle.js';
 import { checked, missing, played } from '/shelf.js';
 
 const $ = (id) => document.getElementById(id);
@@ -411,7 +411,6 @@ async function finish() {
     li.append(Object.assign(document.createElement('a'), { href: b.link, textContent: b.title, lang: g.lang.slice(0, 2), target: '_blank', rel: 'noopener noreferrer' }), ` by ${b.by}`);
     return li;
   }));
-  focus();
   show('reveal', 'revealTitle');
 }
 
@@ -509,7 +508,6 @@ function remembered() {
   const g = game, before = shelf()[g.story.id] ?? played(undefined, Date.now()), after = checked(before, g.right, Date.now());
   g.phase = 'over';
   keep(g.story.id, after);
-  focus();
   $('recallTitle').textContent = g.right === g.count ? 'You remembered everything.' : `You remembered ${g.right} of ${g.count}.`;
   $('recallNote').textContent = after === before ? `That was practice. The puzzle is whole until ${dayName(after.due)}.`
     : after.out ? `${pieces(after.out)} ${after.out === 1 ? 'is' : 'are'} still missing. Play the tale again, or try once more from memory.` : `The puzzle is whole again, and stays that way until ${dayName(after.due)}.`;
@@ -558,7 +556,6 @@ const answer = guard(async (saysLie) => {
   $('qPage').textContent = v.page; $('qSpoken').textContent = v.spoken;
   $('quickAsk').hidden = $('quickLine').hidden = true; $('quickAnswer').hidden = false;
   if (right) place();
-  focus();
   $('quickTitle').focus();
   if (lied || !right) await say(`reaction/${g.lang}/${lied ? (right ? 'caught' : 'fooled') : 'gloat'}`, g.lang);
 });
