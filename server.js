@@ -189,9 +189,8 @@ async function api(req, res, path) {
       let odds = lines.map((i) => wordOnlyJudge(round, i, claim));
       if (sarvam.hasKey()) {
         try {
-          const state = Object.fromEntries([['PLAYER', claim], ...lines.map((i) => [`LINE_${i}`, { PAGE: story.lines[i].text, NARRATOR: round.spoken(i) }])]);
-          const said = await sarvam.decideAll(state, Object.fromEntries(lines.map((i) => [`l${i}`, `Look only at LINE_${i} and PLAYER. ${claimQuestion(round, i)}`])));
-          odds = lines.map((i) => said[`l${i}`]);
+          // One request per line: asked together, a right answer about one lie also raises the odds of the other.
+          odds = await Promise.all(lines.map((i) => sarvam.decide({ PLAYER: claim, [`LINE_${i}`]: { PAGE: story.lines[i].text, NARRATOR: round.spoken(i) } }, `Look only at LINE_${i} and PLAYER. ${claimQuestion(round, i)}`)));
           judge = 'prism';
         } catch (e) { warn('Prism failed, comparing words instead', e); }
       }
