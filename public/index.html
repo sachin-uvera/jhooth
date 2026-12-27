@@ -30,6 +30,11 @@
     <div class="row">
       <button class="main" id="quickStart">Catch a lie in 10 seconds</button>
       <button id="lieStart">Lie to a friend</button>
+      <button id="duelStart">Two players, one phone</button>
+    </div>
+    <div id="shelf" hidden>
+      <h2 id="shelfTitle" tabindex="-1">Your puzzles</h2>
+      <ul></ul>
     </div>
     <ol class="how">
       <li>Read a short tale before it vanishes.</li>
@@ -109,12 +114,32 @@
     <h2 id="title" tabindex="-1"></h2>
     <div id="page"></div>
     <p class="small" id="credit" hidden></p>
+    <p class="hook" id="duelNote" hidden>Put the phone flat between you. The red crow is at one end and the green crow at the other. Whoever taps first must answer.</p>
     <p class="hook">Remember it. The page disappears when you start.</p>
     <div class="row">
       <button class="main" id="voice">Play with my voice</button>
       <button id="tap">Play by tapping</button>
     </div>
-    <p class="small">For voice, use earphones or keep the volume low, so the crow hears you and not the narrator.</p>
+    <p class="small" id="voiceNote">For voice, use earphones or keep the volume low, so the crow hears you and not the narrator.</p>
+  </section>
+
+  <section id="recall" hidden>
+    <p id="recallCount"></p>
+    <h2 id="recallTitle" tabindex="-1"></h2>
+    <p id="recallNote"></p>
+    <div class="row" id="recallAsk" hidden>
+      <button class="main" id="recallLie">Jhooth! That’s a lie</button>
+      <button id="recallTrue">That’s true</button>
+      <button id="recallHear">Hear it again</button>
+    </div>
+    <div id="recallAnswer" hidden>
+      <dl><dt>The page says</dt><dd id="rPage"></dd><dt>The narrator said</dt><dd id="rSpoken"></dd></dl>
+      <button class="main" id="recallNext">Next line</button>
+    </div>
+    <div class="row" id="recallEnd" hidden>
+      <button id="recallHome">Back to my puzzles</button>
+      <button id="recallRead">Play the tale again</button>
+    </div>
   </section>
 
   <section id="listen" hidden>
@@ -150,14 +175,25 @@
     <h2 id="revealTitle" tabindex="-1"></h2>
     <p id="revealScore"></p>
     <ul id="lies"></ul>
+    <div id="later" hidden>
+      <h3>Will you still remember it?</h3>
+      <p id="laterNote"></p>
+      <button id="testNow">Test me now</button>
+    </div>
     <div class="row">
       <button class="main" id="lieNext">Now you lie to a friend</button>
       <button id="shareScore">Share my result</button>
       <button id="again">Play this tale again</button>
       <button id="other">Choose another tale</button>
     </div>
+    <div id="books" hidden>
+      <h3>Read a whole book next</h3>
+      <ul></ul>
+      <p class="small">Free on StoryWeaver, which may ask you to sign in.</p>
+    </div>
   </section>
 </main>
+<button id="crow2" aria-label="Green: Jhooth! That was a lie"><img src="/crow.svg" alt=""><span lang="hi">झूठ!</span></button>
 <div id="view" role="group" aria-label="Background">
   <button id="bare" type="button">Hide page</button>
   <button id="motion" type="button">Pause motion</button>

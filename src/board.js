@@ -74,12 +74,32 @@ export async function board(canvas, pictures, onFail) {
   }
   // set[0] is taken apart while set[1] builds the next picture in the gaps. Below zero the clock is the pause between pictures.
   function frame(dt) {
+    if (gaps) return quiz(dt);
     clock += dt;
     if (clock > LENGTH) { turn++; clock = -HOLD; set.push(set.shift()); plan(); still = false; }
     if (still && clock < 0) return;
     slots.forEach((s, i) => { const t = clock - delay[i]; put(set[0][i], s, clamp(t / FLY) ** 1.35, turn * 2); put(set[1][i], s, 1 - land(clamp((t - GAP) / FLY)), turn * 2 + 1); });
     aim(far, Math.sin(clamp(clock / LENGTH) * Math.PI * 2) * .045); renderer.render(world, camera);
     still = clock < 0;
+  }
+  // The memory check: one picture lies whole except for the gaps, whose pieces fly out now and come back one by one.
+  let gaps = null;
+  function lose(src, at) {
+    if (!src && !gaps) return false;
+    const k = pictures.indexOf(src);
+    gaps = null; still = false; plan();
+    if (k < 0) return false;
+    set[0].forEach((m) => { m.material = skins[k]; }); set[1].forEach((m) => { m.visible = false; });
+    gaps = at.map(([r, c], n) => ({ i: r * COLS + c, t: -.6 - n * .4, back: false }));
+    return true;
+  }
+  const fix = (n) => { if (gaps?.[n]) { Object.assign(gaps[n], { t: 0, back: true }); still = false; } };
+  function quiz(dt) {
+    if (still) return;
+    for (const g of gaps) g.t += dt;
+    slots.forEach((s, i) => { const g = gaps.find((x) => x.i === i), t = g && clamp(g.t / 2.2); put(set[0][i], s, !g ? 0 : g.back ? 1 - land(t) : t ** 1.35, 2); });
+    aim(far, 0); renderer.render(world, camera);
+    still = gaps.every((g) => g.t > 2.2);
   }
   function go(now) {
     raf = requestAnimationFrame(go); const dt = last && (now - last) / 1000; last = now;
@@ -92,5 +112,5 @@ export async function board(canvas, pictures, onFail) {
   const observer = new ResizeObserver(() => { if (canvas.clientWidth) { resize(); still = false; frame(0); } });
   canvas.addEventListener('webglcontextlost', giveUp, { once: true });
   plan(); observer.observe(canvas);
-  return { run };
+  return { run, lose, fix };
 }

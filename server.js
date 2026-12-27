@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { added, addStory, AddError, coverOf, goodLies } from './lib/add.js';
 import { countPlay, createDare, dare, DareError } from './lib/dare.js';
-import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
+import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, pickRecall, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
 import { spend } from './lib/store.js';
 
@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
 const json = (f) => JSON.parse(readFileSync(join(root, 'content', f), 'utf8'));
 // A draft waits until a native speaker has checked it.
-const stories = json('stories.json').filter((s) => !s.draft), reactions = json('reactions.json');
+const stories = json('stories.json').filter((s) => !s.draft), reactions = json('reactions.json'), books = json('books.json');
 
 // ponytail: rounds and limits live in memory, so run one server process. Use Redis if it must scale.
 const rounds = new Map();
@@ -71,6 +71,14 @@ function quickRound(first) {
   return { id, lang: story.lang, page: [one.lines[0].text], story: card(story) };
 }
 
+/** The memory check. The page is not sent: the player must remember it. */
+function recallRound(story) {
+  const { at, lies } = pickRecall(story), id = randomUUID();
+  const part = { ...story, lines: at.map((i) => story.lines[i]) };
+  rounds.set(id, { born: Date.now(), story: part, round: newRound(part, lies) });
+  return { id, lang: story.lang, title: story.title, count: at.length, story: card(story) };
+}
+
 async function sendVoice(res, line, lang) {
   let audio = null;
   try { audio = await sarvam.speak(line, lang, reactions[lang].voice); } catch (e) { warn('Voice failed', e); }
@@ -82,7 +90,8 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-const card = ({ id, lang, title, about, lines, credit, cover }) => ({ id, lang, title, about, count: lines.length, credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
+const booksFor = (id, credit) => (credit ? [{ title: credit.title, by: credit.author, link: credit.link }] : (books[id] ?? []).map(([slug, title, by]) => ({ title, by, link: `https://storyweaver.org.in/en/stories/${slug}` })));
+const card = ({ id, lang, title, about, lines, credit, cover }) => ({ books: booksFor(id, credit), id, lang, title, about, count: lines.length, credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
 const MAX_FILE = 8e6;
 async function bytesOf(req) {
   const parts = []; let n = 0;
@@ -144,12 +153,13 @@ async function api(req, res, path) {
   if (!path[1]) {
     if (req.method !== 'POST') throw new Bad(405, 'Use POST');
     if (!allow('round', ip, 40, 600_000)) throw new Bad(429, 'Too many rounds. Wait a few minutes and try again.');
-    const { storyId, fresh, quick, dare: dareId } = await body(req);
+    const { storyId, fresh, quick, recall, dare: dareId } = await body(req);
     if (quick) return send(res, 201, quickRound(quick === 1));
     const trap = dareId === undefined ? null : dare(String(dareId));
     if (dareId !== undefined && !trap) throw new Bad(404, 'This challenge is not here any more. Choose a tale below.');
     const story = await find(trap?.storyId ?? storyId);
     if (!story) throw new Bad(404, 'No such story');
+    if (recall === true) return send(res, 201, recallRound(story));
     const id = randomUUID();
     const useFresh = !trap && fresh === true && allow('fresh', ip, 8, 600_000) && allow('fresh', 'everyone', 300, 86_400_000);
     const entry = { born: Date.now(), story, round: null, dare: trap && dareId };

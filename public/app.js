@@ -1,10 +1,11 @@
 import { music, musicButton } from '/music.js';
-import { focus, place, scene, thumb } from '/puzzle.js';
+import { focus, holes, mini, place, scene, thumb } from '/puzzle.js';
+import { checked, missing, played } from '/shelf.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['home', 'add', 'quick', 'lie', 'dare', 'read', 'listen', 'pakka', 'verdict', 'reveal'];
+const SCREENS = ['home', 'add', 'quick', 'lie', 'dare', 'read', 'recall', 'listen', 'pakka', 'verdict', 'reveal'];
 const player = new Audio();
-let game = null, stories = [], live = false, mic = null, playToken = 0, lying = false;
+let game = null, stories = [], live = false, mic = null, playToken = 0, lying = false, duel = false;
 
 // The same words as in lib/game.js: a test keeps the two in step.
 const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b|ಸುಳ್ಳ|[ಜಝ]ೂ[ಟಠತಥ]|అబద్ధ|అబద్ద|[జఝ]ూ[టఠతథ]|खोट[ंेा]|মিথ্য|[জঝ][ুূ][টঠত]|നുണ|കള്ളം|[ജഝ]ൂ[ടഠതഥ]|பொய்|ஜூ[டத]|ମିଛ|[જઝ][ુૂ][ઠટતથ]|ખોટ[ુાી]|[ଜଝ][ୁୂ][ଟଠତ])/i;
@@ -16,7 +17,9 @@ function show(name, focus) {
   for (const s of SCREENS) $(s).hidden = s !== name;
   document.body.dataset.screen = name;
   music(name === 'home' || name === 'add');
-  bare(false); table();
+  bare(false);
+  if (name !== 'recall') board?.lose?.(null);
+  table();
   window.scrollTo(0, 0);
   if (focus) $(focus).focus();
 }
@@ -176,14 +179,18 @@ async function choose(story, dare) {
   const r = await call('rounds', dare ? { dare } : { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
   room = 0.01; fussy = 1;
   story = r.story;
-  game = { ...r, dare, line: 0, phase: 'reading', lineStart: 0 };
+  game = { ...r, dare, line: 0, phase: 'reading', lineStart: 0, race: duel && { Red: 0, Green: 0 }, by: {} };
+  document.body.classList.toggle('duel', duel);
+  $('duelNote').hidden = !duel;
+  $('voiceNote').hidden = !live || duel;
+  $('tap').textContent = duel ? 'Start the race' : 'Play by tapping';
   $('title').textContent = r.title;
   $('title').lang = $('page').lang = r.lang.slice(0, 2);
   $('page').replaceChildren(...r.page.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
   $('beads').replaceChildren(...r.page.map(() => document.createElement('i')));
   $('dared').hidden = !dare;
-  $('voice').hidden = !live;
-  $('tap').classList.toggle('main', !live);
+  $('voice').hidden = !live || duel; // the microphone can't tell who shouted
+  $('tap').classList.toggle('main', !live || duel);
   score({ you: 0, narrator: 0 });
   credit(story.credit);
   scene(story.art, 'whole');
@@ -209,8 +216,9 @@ async function begin(withVoice) {
   } finally { buttons.forEach((b) => { b.disabled = false; }); }
   await narrate(0);
 }
-function hint() { $('hint').textContent = mic ? 'Shout “Jhooth!” or hit the crow.' : matchMedia('(hover: hover)').matches ? 'Hit the crow, or press the space bar.' : 'Heard a lie? Tap the crow.'; }
-function score(s) { $('score').textContent = `You ${s.you}, narrator ${s.narrator}`; }
+function hint() { $('hint').textContent = game.race ? matchMedia('(hover: hover)').matches ? 'Red: press A. Green: press L. Or tap your crow.' : 'Red’s crow. Tap first, and you must answer.' : mic ? 'Shout “Jhooth!” or hit the crow.' : matchMedia('(hover: hover)').matches ? 'Hit the crow, or press the space bar.' : 'Heard a lie? Tap the crow.'; }
+const tally = () => `Red ${game.race.Red}, Green ${game.race.Green}`;
+function score(s) { $('score').textContent = game.race ? tally() : `You ${s.you}, narrator ${s.narrator}`; }
 function beads() {
   [...$('beads').children].forEach((b, i) => { b.className = i < game.line ? 'done' : i === game.line ? 'now' : ''; });
 }
@@ -244,13 +252,15 @@ async function ending() {
   await new Promise((r) => setTimeout(r, 4000));
   if (token === playToken && mic) { closeMic(); hint(); } // do not keep listening while the envelope waits
 }
-const object = guard(async () => {
+const object = guard(async (who = 'Red') => {
   if (game?.phase !== 'listening') return;
   game.phase = 'objecting';
   const elapsedMs = game.ended ? 60_000 : hold?.elapsedMs ?? performance.now() - game.lineStart;
   hush();
-  $('crow').classList.add('bite');
-  setTimeout(() => $('crow').classList.remove('bite'), 400);
+  game.who = who;
+  const crow = $(who === 'Green' ? 'crow2' : 'crow');
+  crow.classList.add('bite');
+  setTimeout(() => crow.classList.remove('bite'), 400);
   try { await call(`rounds/${game.id}/object`, { line: game.line, elapsedMs }); }
   catch (e) { await narrate(game.line).catch(() => {}); throw e; }
   await new Promise((r) => setTimeout(r, 380));
@@ -265,7 +275,7 @@ const object = guard(async () => {
 });
 // First the answer, then the doubt: "Pakka?" is asked once, after the player has committed.
 function asking(sure) {
-  $('pakkaTitle').innerHTML = sure ? '<span lang="hi">पक्का?</span> Are you sure?' : 'What really happened?';
+  $('pakkaTitle').innerHTML = (game.race ? `${game.who}: ` : '') + (sure ? '<span lang="hi">पक्का?</span> Are you sure?' : 'What really happened?');
   $('claimButtons').hidden = sure;
 }
 const claim = guard(async (withdraw) => {
@@ -289,8 +299,13 @@ const claim = guard(async (withdraw) => {
     $('heard').textContent = 'I could not tell what you meant. Say the detail that was wrong, then send it again.';
     return $('claim').focus();
   }
+  const who = game.who, other = who === 'Red' ? 'Green' : 'Red', lied = v.kind === 'caught' || v.kind === 'half';
+  if (game.race) {
+    game.race[lied ? who : other] += { caught: 2, half: 1, gloat: 1 }[v.kind] ?? 0;
+    if (lied) game.by[v.page] = who;
+  }
   score(v.score);
-  if (v.kind === 'caught' || v.kind === 'half') place();
+  if (lied) place();
   game.next = v.resume;
   if (v.kind === 'withdraw') {
     show('listen');
@@ -304,8 +319,9 @@ const claim = guard(async (withdraw) => {
     gloat: ['That one was true.', 'The page disagrees with you, so the narrator takes a point.'],
     fair: ['The narrator read that line correctly.', 'Nobody scores.'],
   }[v.kind];
+  const raced = game.race && { caught: `Two points for ${who}, for the catch and the correction.`, half: `One point for ${who}. Say what the page said next time for two.`, gloat: `The page disagrees with ${who}, so ${other} takes a point.` }[v.kind];
   $('verdictTitle').textContent = title;
-  $('vPage').textContent = v.page; $('vSpoken').textContent = v.spoken; $('vWhy').textContent = why;
+  $('vPage').textContent = v.page; $('vSpoken').textContent = v.spoken; $('vWhy').textContent = raced || why;
   $('verdict').querySelector('dl').lang = game.lang.slice(0, 2);
   $('resume').textContent = game.next < game.story.count ? 'Keep listening' : 'Open the envelope';
   game.phase = 'verdict';
@@ -322,25 +338,44 @@ async function finish() {
   const n = r.lies.filter((l) => l.caught).length;
   $('revealTitle').textContent = n === 3 ? 'You caught all three lies.' : n ? `You caught ${n} of 3 lies.` : 'You believed every lie.';
   $('revealScore').textContent = `You ${r.score.you}, narrator ${r.score.narrator}`;
+  if (g.race) {
+    const { Red, Green } = g.race;
+    $('revealTitle').textContent = Red === Green ? 'It’s a draw.' : `${Red > Green ? 'Red' : 'Green'} wins!`;
+    $('revealScore').textContent = tally();
+  }
   $('lies').lang = g.lang.slice(0, 2);
   $('lies').replaceChildren(...r.lies.map((l) => {
     const li = document.createElement('li');
     li.className = l.caught ? '' : 'missed';
     const add = (tag, text, lang) => { const e = document.createElement(tag); e.textContent = text; if (lang) e.lang = lang; li.append(e); };
-    add('b', l.caught ? 'You caught this' : 'You believed this', 'en');
+    add('b', g.race ? (g.by[l.page] ? `${g.by[l.page]} caught this` : 'Nobody caught this') : l.caught ? 'You caught this' : 'You believed this', 'en');
     add('span', `Narrator: ${l.spoken}`); add('span', `Page: ${l.page}`);
     return li;
   }));
   $('lieNext').hidden = !live;
   $('again').classList.toggle('main', !live);
   game.caught = n;
+  const known = stories.some((s) => s.id === g.story.id);
+  if (known) {
+    const item = played(shelf()[g.story.id], Date.now());
+    keep(g.story.id, item);
+    $('laterNote').textContent = `This puzzle is on your shelf now. On ${dayName(item.due)}, three pieces will fall out. Come back and win them from memory.`;
+  }
+  $('later').hidden = !known;
+  $('books').hidden = !g.story.books?.length;
+  $('books').querySelector('ul').replaceChildren(...(g.story.books ?? []).map((b) => {
+    const li = document.createElement('li');
+    li.append(Object.assign(document.createElement('a'), { href: b.link, textContent: b.title, lang: g.lang.slice(0, 2), target: '_blank', rel: 'noopener noreferrer' }), ` by ${b.by}`);
+    return li;
+  }));
   focus();
   show('reveal', 'revealTitle');
 }
 
 $('voice').onclick = guard(() => begin(true));
 $('tap').onclick = guard(() => begin(false));
-$('crow').onclick = () => object();
+$('crow').onclick = () => object('Red');
+$('crow2').onclick = () => object('Green');
 $('claimForm').onsubmit = (e) => { e.preventDefault(); claim(false); };
 $('withdraw').onclick = () => claim(true);
 $('resume').onclick = guard(() => { if (game.phase === 'verdict') { hush(); return game.next < game.story.count ? proceed() : finish(); } });
@@ -348,23 +383,109 @@ $('open').onclick = guard(finish);
 $('again').onclick = guard(() => { hush(); return choose(game.story, game.dare); });
 $('other').onclick = () => goHome();
 addEventListener('keydown', (e) => {
+  if (game?.race) { if (game.phase === 'listening' && !e.repeat && (e.code === 'KeyA' || e.code === 'KeyL')) object(e.code === 'KeyA' ? 'Red' : 'Green'); return; }
   if (e.code === 'Space' && game?.phase === 'listening' && !document.activeElement.matches('button')) { e.preventDefault(); object(); }
 });
 addEventListener('pagehide', closeMic);
 
 async function goHome() {
-  hush(); notice(); lying = false;
+  hush(); notice(); lying = duel = false;
   $('choose').textContent = 'Choose a tale';
   history.replaceState(null, '', '/');
   if (game) scene(game.story.art, 'whole');
   show('home');
+  shelve();
   await traps().catch(() => {});
 }
+
+/* ---- The puzzle that forgets ---- */
+let unsaved = {}; // a private window still gets a shelf until the page closes
+const shelf = () => { try { return JSON.parse(localStorage.getItem('shelf')) ?? unsaved; } catch { return unsaved; } };
+function keep(id, item) { unsaved = { ...shelf(), [id]: item }; try { localStorage.setItem('shelf', JSON.stringify(unsaved)); } catch { /* private window */ } }
+const pieces = (n) => `${['No', 'One', 'Two', 'Three'][n]} ${n === 1 ? 'piece' : 'pieces'}`;
+const dayName = (t) => new Date(t).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+function shelve() {
+  const now = Date.now(), items = Object.entries(shelf()).map(([id, item]) => ({ item, story: stories.find((s) => s.id === id) })).filter((x) => x.story)
+    .sort((a, b) => missing(b.item, now) - missing(a.item, now) || a.item.due - b.item.due);
+  $('shelf').hidden = !items.length;
+  $('shelf').querySelector('ul').replaceChildren(...items.map(({ story, item }) => {
+    const n = missing(item, now), li = document.createElement('li'), words = document.createElement('div');
+    words.append(Object.assign(document.createElement('b'), { textContent: story.title, lang: story.lang.slice(0, 2) }), Object.assign(document.createElement('span'), { textContent: n ? `${pieces(n)} ${n === 1 ? 'has' : 'have'} fallen out` : `Whole until ${dayName(item.due)}` }));
+    const b = Object.assign(document.createElement('button'), { className: n ? 'main' : '', textContent: n ? 'Win them back' : 'Test me now', onclick: guard(() => recall(story)) });
+    b.setAttribute('aria-label', `${b.textContent}: ${story.title}`);
+    li.append(mini(story.art, n), words, b);
+    return li;
+  }));
+}
+async function recall(story) {
+  hush(); music(false); unlockSound(); lying = duel = false;
+  const r = await call('rounds', { storyId: story.id, recall: true });
+  const g = game = { ...r, phase: 'recall', line: 0, right: 0, lineStart: 0 };
+  scene(story.art, 'playing');
+  document.body.classList.toggle('solid', !!(board && moving && board.lose(story.art, holes())));
+  document.body.classList.remove('asking');
+  $('recallCount').textContent = story.title;
+  $('recallCount').lang = $('recallAnswer').querySelector('dl').lang = r.lang.slice(0, 2);
+  $('recallTitle').textContent = 'Three pieces fell out.';
+  $('recallNote').textContent = 'Win each one back from memory. The page stays shut.';
+  $('recallAsk').hidden = $('recallAnswer').hidden = $('recallEnd').hidden = true;
+  show('recall', 'recallTitle');
+  await new Promise((done) => setTimeout(done, 3600));
+  if (game === g) await askLine();
+}
+async function askLine() {
+  const g = game;
+  document.body.classList.add('asking');
+  $('recallTitle').textContent = 'Is that what the page said?';
+  $('recallNote').textContent = `Line ${g.line + 1} of ${g.count}`;
+  $('recallAnswer').hidden = true; $('recallAsk').hidden = false;
+  g.phase = 'recall';
+  $('recallTitle').focus();
+  await say(`rounds/${g.id}/voice/${g.line}`, g.lang);
+}
+const remember = guard(async (saysLie) => {
+  const g = game;
+  if (g.phase !== 'recall') return;
+  g.phase = 'judging';
+  hush();
+  let v;
+  try { await call(`rounds/${g.id}/object`, { line: g.line, elapsedMs: 9999 }); v = await call(`rounds/${g.id}/claim`, {}); }
+  catch (e) { g.phase = 'recall'; throw e; }
+  const lied = v.kind === 'half', right = lied === saysLie;
+  document.body.classList.remove('asking');
+  if (right) { board?.fix?.(g.right); place(); g.right++; }
+  $('recallTitle').textContent = right ? (lied ? 'Caught! That was a lie.' : 'Right. That one was true.') : lied ? 'You believed a lie.' : 'No, that one was true.';
+  $('recallNote').textContent = right ? 'A piece is back in the puzzle.' : 'This piece stays out.';
+  $('rPage').textContent = v.page; $('rSpoken').textContent = v.spoken;
+  $('recallNext').textContent = g.line + 1 < g.count ? 'Next line' : 'See my puzzle';
+  $('recallAsk').hidden = true; $('recallAnswer').hidden = false;
+  $('recallTitle').focus();
+  if (lied || !right) await say(`reaction/${g.lang}/${lied ? (right ? 'caught' : 'fooled') : 'gloat'}`, g.lang);
+});
+function remembered() {
+  const g = game, before = shelf()[g.story.id] ?? played(undefined, Date.now()), after = checked(before, g.right, Date.now());
+  g.phase = 'over';
+  keep(g.story.id, after);
+  focus();
+  $('recallTitle').textContent = g.right === g.count ? 'You remembered everything.' : `You remembered ${g.right} of ${g.count}.`;
+  $('recallNote').textContent = after === before ? `That was practice. The puzzle is whole until ${dayName(after.due)}.`
+    : after.out ? `${pieces(after.out)} ${after.out === 1 ? 'is' : 'are'} still missing. Play the tale again, or try once more from memory.` : `The puzzle is whole again, and stays that way until ${dayName(after.due)}.`;
+  $('recallAnswer').hidden = true; $('recallEnd').hidden = false;
+  $('recallRead').classList.toggle('main', g.right < g.count); $('recallHome').classList.toggle('main', g.right === g.count);
+  $('recallTitle').focus();
+}
+$('recallLie').onclick = () => remember(true);
+$('recallTrue').onclick = () => remember(false);
+$('recallHear').onclick = guard(() => { hush(); return say(`rounds/${game.id}/voice/${game.line}`, game.lang); });
+$('recallNext').onclick = guard(() => { hush(); return ++game.line < game.count ? askLine() : remembered(); });
+$('recallRead').onclick = guard(() => choose(game.story));
+$('recallHome').onclick = async () => { await goHome(); $('shelfTitle').scrollIntoView({ block: 'center' }); $('shelfTitle').focus(); };
+$('testNow').onclick = guard(() => recall(game.story));
 
 /* ---- Ten seconds: one line, one answer ---- */
 let tries = 0;
 const quick = guard(async () => {
-  hush(); music(false); unlockSound();
+  hush(); music(false); unlockSound(); duel = false;
   const r = await call('rounds', { quick: ++tries });
   const g = game = { ...r, phase: 'quick', lineStart: 0 };
   $('quickTitle').textContent = 'Read this. It vanishes in 4 seconds.';
@@ -421,7 +542,7 @@ function countLies() {
   $('lieSend').disabled = n !== 3;
 }
 async function lieAbout(story) {
-  hush(); music(false);
+  hush(); music(false); duel = false;
   const r = await call('rounds', { storyId: story.id });
   game = { ...r, phase: 'lying', lineStart: 0 };
   $('lieLines').replaceChildren(...r.page.map((value, i) => {
@@ -461,8 +582,10 @@ $('lieBack').onclick = $('dareHome').onclick = () => goHome();
 $('dareShare').onclick = () => share(DARE, linkTo(game.dare));
 $('dareLink').onfocus = (e) => e.target.select();
 $('lieNext').onclick = guard(() => lieAbout(game.story));
-$('shareScore').onclick = () => share(`I caught ${game.caught} of 3 lies in “${game.title}”. Can you do better?`, linkTo(game.dare));
-$('lieStart').onclick = () => { lying = true; $('choose').textContent = 'Choose a tale to lie about'; $('choose').scrollIntoView({ block: 'start' }); $('choose').focus(); };
+$('shareScore').onclick = () => share(game.race ? `We raced to catch the lies in “${game.title}”. ${tally()}. Try it with someone next to you.` : `I caught ${game.caught} of 3 lies in “${game.title}”. Can you do better?`, linkTo(game.dare));
+const pickFor = (heading) => { $('choose').textContent = heading; $('choose').scrollIntoView({ block: 'start' }); $('choose').focus(); };
+$('lieStart').onclick = () => { lying = true; duel = false; pickFor('Choose a tale to lie about'); };
+$('duelStart').onclick = () => { duel = true; lying = false; pickFor('Choose a tale to race on'); };
 async function traps() {
   const ids = myDares();
   const { dares } = ids.length ? await call(`dares?mine=${ids.join(',')}`) : { dares: [] };
@@ -502,6 +625,7 @@ async function list() {
     const code = s.lang.slice(0, 2);
     return Object.assign(document.createElement('button'), { lang: code, title: s.about, textContent: code === 'or' ? 'ଓଡ଼ିଆ' : new Intl.DisplayNames(code, { type: 'language' }).of(code), onclick: pick(s) });
   }));
+  shelve();
   if (live) $('stories').append(tile(thumb('add', '/art/add.svg'), 'Add a story', 'Choose one from StoryWeaver', 'en', () => { notice(); show('add', 'addTitle'); }));
 }
 $('addBack').onclick = () => { notice(); show('home'); };
@@ -531,11 +655,11 @@ let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, board = nu
 try { moving = { on: true, off: false }[localStorage.getItem('motion')] ?? moving; } catch { /* private window */ }
 function bare(on) { document.body.classList.toggle('bare', on); $('bare').textContent = on ? 'Show page' : 'Hide page'; }
 async function table() {
-  const on = () => moving && document.body.dataset.screen === 'home';
+  const on = () => moving && (document.body.dataset.screen === 'home' || document.body.matches('.solid[data-screen=recall]'));
   $('motion').textContent = moving ? 'Pause motion' : 'Play motion';
   if (on() && first && board === null) {
     board = false; // one try only
-    const flat = () => { board = false; delete document.body.dataset.table; $('motion').hidden = true; };
+    const flat = () => { board = false; delete document.body.dataset.table; document.body.classList.remove('solid'); $('motion').hidden = true; };
     const art = stories.map((s) => s.art).filter((a, i, all) => a.startsWith('/art/') && a !== '/art/book.svg' && all.indexOf(a) === i), from = art.indexOf(first);
     try { board = await (await import('/board.js')).board($('table'), [...art.slice(from), ...art.slice(0, from)], flat); document.body.dataset.table = ''; }
     catch (e) { console.warn('No 3D here, keeping the flat picture:', e.message); flat(); }

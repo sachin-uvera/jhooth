@@ -57,7 +57,12 @@ body:not([data-screen=home], [data-screen=add]) #music { display: none; }
 #crow { border: 0; padding: 0; width: min(46vw, 24dvh, 14rem); display: grid; justify-items: center; -webkit-tap-highlight-color: transparent; }
 #crow img { width: 100%; display: block; transform-origin: 45% 90%; }
 #crow span { font: 400 clamp(2.4rem, 9vw, 3.4rem)/1.3 Rozha, serif; color: var(--rani); margin-top: -.15em; }
-#crow.bite img { animation: bite .38s ease-in; }
+/* Two players share the phone: one crow at each end, each the right way up for its player. */
+#crow2 { display: none; }
+.duel[data-screen=listen] #crow2 { position: fixed; top: max(.5rem, env(safe-area-inset-top)); left: 50%; translate: -50%; rotate: 180deg; display: grid; justify-items: center; background: var(--paper); border-color: var(--leaf); border-radius: .5rem; padding: .3rem 1.6rem; -webkit-tap-highlight-color: transparent; }
+#crow2 img, .duel #crow img { width: min(34vw, 17dvh, 11rem); transform-origin: 45% 90%; }
+#crow2 span { font: 400 clamp(1.8rem, 7vw, 2.6rem)/1.3 Rozha, serif; color: var(--leaf); margin-top: -.15em; }
+#crow2.bite img, #crow.bite img { animation: bite .38s ease-in; }
 @keyframes bite { 40% { transform: rotate(-9deg); } 72% { transform: rotate(24deg) translateX(8%); } }
 label { font-weight: 700; }
 #claim, #link, #text, #file, #dareLink, #lieLines textarea { display: block; width: 100%; font: 1.25rem/1.4 Mukta, sans-serif; color: var(--indigo); background: var(--paper); border: 3px solid var(--indigo); border-radius: .4rem; padding: .7rem .9rem; margin-top: .4rem; }
@@ -77,6 +82,19 @@ label { font-weight: 700; }
 #traps li { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; padding: .7rem 0; border-top: 3px solid var(--line); }
 #traps span { font-size: 1rem; }
 #traps button { grid-area: 1 / 2 / 3 / 3; }
+#shelf ul, #books ul { list-style: none; margin: 0; padding: 0; }
+#shelf li { display: grid; grid-template-columns: 6.5rem 1fr; column-gap: 1rem; align-items: center; padding: .7rem 0; border-top: 3px solid var(--line); }
+#shelf svg { width: 100%; border-radius: .25rem; display: block; grid-row: 1 / 3; }
+#shelf .cut { fill: none; stroke: #120b45; stroke-opacity: .5; stroke-width: 6; }
+#shelf .gap { fill: var(--indigo); stroke: var(--paper); stroke-width: 10; }
+#shelf b { font: 400 1.25rem/1.35 Rozha, serif; }
+#shelf span { display: block; font-size: 1rem; }
+#shelf button { justify-self: start; margin-top: .4rem; padding: .45rem .9rem; min-height: 2.75rem; }
+h3 { font: 400 1.5rem/1.3 Rozha, serif; margin: 1.5rem 0 .3rem; }
+#later p { margin: 0 0 .8rem; }
+#books li { padding: .35rem 0; }
+#recallCount { font-weight: 700; margin: 0 0 .2rem; }
+#recallNote { margin: .4rem 0 0; }
 #adding { font-weight: 700; margin: 1rem 0 0; }
 a { color: var(--rani); }
 dl { margin: 1rem 0; }
@@ -92,15 +110,18 @@ dt:nth-of-type(2) { color: var(--rani); }
 #revealScore { font-weight: 700; margin: .4rem 0 0; }
 section { background: var(--paper); padding: 1.4rem 1.4rem 1.6rem; border-radius: .5rem; min-width: 0; }
 /* While the tale plays, the picture is the stage and the controls stay low. */
-[data-screen=listen] main, [data-screen=pakka] main, [data-screen=verdict] main { align-content: end; }
+[data-screen=listen] main, [data-screen=recall] main, [data-screen=pakka] main, [data-screen=verdict] main { align-content: end; }
 #listen { padding-block: 1rem; }
 #listen .small { margin: 0; }
 #open { margin-top: .75rem; }
 #puzzle { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
 /* On the home page the puzzle is a real 3D one that keeps changing its picture. The flat one stays for anyone who can't or won't have that. */
 #table { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: none; }
-[data-screen=home][data-table] #table { display: block; }
-[data-screen=home][data-table] #puzzle { display: none; }
+[data-screen=home][data-table] #table, .solid[data-screen=recall] #table { display: block; }
+[data-screen=home][data-table] #puzzle, .solid[data-screen=recall] #puzzle { display: none; }
+/* The picture could give the answer away, so it is out of focus while a question is open. */
+[data-screen=recall] #table { transition: filter .4s, transform .4s; }
+.asking[data-screen=recall] #table { filter: blur(16px); transform: scale(1.06); }
 #view { position: fixed; left: .75rem; bottom: max(.75rem, env(safe-area-inset-bottom)); display: none; gap: .5rem; }
 [data-screen=home] #view { display: flex; }
 #view button { background: var(--paper); font-size: 1rem; padding: .5rem .9rem; min-height: 2.75rem; }
@@ -122,4 +143,4 @@ section { background: var(--paper); padding: 1.4rem 1.4rem 1.6rem; border-radius
 #stories .fitted { stroke: var(--indigo); }
 .drop { transform-box: fill-box; transform-origin: center; animation: drop .55s cubic-bezier(.3, 1.4, .5, 1) backwards .15s; }
 @keyframes drop { from { transform: translateY(-160px) rotate(-24deg) scale(1.35); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #crow.bite img, .drop { animation: none; } #stories svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #crow.bite img, #crow2.bite img, .drop { animation: none; } #stories svg { transition: none; } }

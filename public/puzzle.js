@@ -21,7 +21,7 @@ function piece(r, c) {
 }
 const all = Array.from({ length: ROWS * COLS }, (_, i) => piece(Math.floor(i / COLS), i % COLS)).join('');
 // Holes sit in the part of the picture that stays visible above the controls.
-const holes = () => (innerWidth < innerHeight ? [[0, 3], [1, 5], [2, 4]] : [[1, 1], [0, 5], [2, 7]]);
+export const holes = () => (innerWidth < innerHeight ? [[0, 3], [1, 5], [2, 4]] : [[1, 1], [0, 5], [2, 7]]);
 
 let art = '', layer, placed = 0;
 const picture = (extra = {}) => el('image', { href: art, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice', ...extra });
@@ -45,6 +45,10 @@ export function place() {
 }
 /** At the end the picture comes into focus. Lies you believed stay as gaps. */
 export const focus = () => document.querySelector('#puzzle .soft')?.classList.remove('soft');
+
+/** A small copy of the whole picture for the shelf, with this many pieces missing. */
+export const mini = (src, gaps) => el('svg', { viewBox: '0 0 1200 800', 'aria-hidden': 'true' }, el('image', { href: src, width: 1200, height: 800, preserveAspectRatio: 'xMidYMid slice' }),
+  el('path', { d: all, class: 'cut' }), ...[[1, 2], [2, 6], [4, 4]].slice(0, gaps).map(([r, c]) => el('path', { d: piece(r, c), class: 'gap' })));
 
 const FACE = { bandar: [604, 430], tenali: [326, 500], jackal: [600, 350], lion: [450, 410] };
 /** One jigsaw piece showing the main character of a story. */

@@ -10,6 +10,12 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 **Now you lie.** Change one detail in three lines of a tale, and the narrator performs your lies. Send the link to a friend and see whether they catch you.
 
+**The puzzle that forgets.** A finished tale becomes a puzzle on your shelf. The next day three pieces have fallen out. The narrator reads three lines, some of them lies, and you win the pieces back from memory, with the page shut. Remember all three and the pieces stay for three days, then seven. **Test me now** lets you try it straight away.
+
+**Read on.** Each tale ends with a free StoryWeaver book to read next, in the same language.
+
+**Two players, one phone.** A red crow at one end, a green one at the other. Whoever taps first must answer.
+
 **Languages:** Hindi, English, Telugu, Kannada, Tamil, Gujarati and Odia. A tale in a new language goes live only after a speaker of it has checked every line.
 
 **In a hurry?** "Catch a lie in 10 seconds" plays one line, with one tap and no microphone.
@@ -24,7 +30,7 @@ cp .env.example .env
 npm start
 ```
 
-Open http://localhost:3000. Without a Sarvam key you can play the four recorded tales by tapping and typing. Add `JHOOTH_SARVAM_API_KEY` to `.env` for voice mode, new lies, challenges and added stories.
+Open http://localhost:3000. Without a Sarvam key you can play the recorded tales by tapping and typing. Add `JHOOTH_SARVAM_API_KEY` to `.env` for voice mode, new lies, challenges and added stories.
 
 `npm test` checks the rules. `npm run voices` counts the characters to record; `node scripts/build-audio.js --go` records them, which uses Sarvam credits.
 
@@ -49,10 +55,11 @@ A line is a lie only if it differs from the page, which ordinary code checks. Th
 ## Good to know
 
 - The tales are our own short retellings of traditional folk tales.
+- Your shelf is kept in your own browser. Nobody else can see it, and there is no account.
 - The app does not save microphone audio. It passes through the server to Sarvam to be turned into text.
 - The narrator is an AI voice.
 - A challenge link saves the three changed lines and two totals: how often it was played and how often it fooled someone. It does not record who played.
-- The four built-in tales are recorded in `audio/`, so they keep the real narrator without a key.
+- The built-in tales are recorded in `audio/`, so they keep the real narrator without a key.
 - Rounds are kept in memory, so run one server process.
 - Before you put it online, set `JHOOTH_DAILY_RUPEES` so visitors cannot use up your Sarvam credits.
 - On Railway, attach a volume and the app keeps its audio and added stories there.
