@@ -91,7 +91,7 @@ function send(res, status, data) {
 }
 
 const booksFor = (id, credit) => (credit ? [{ title: credit.title, by: credit.author, link: credit.link }] : (books[id] ?? []).map(([slug, title, by]) => ({ title, by, link: `https://storyweaver.org.in/en/stories/${slug}` })));
-const card = ({ id, lang, title, about, lines, credit, cover }) => ({ books: booksFor(id, credit), id, lang, title, about, count: lines.length, credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
+const card = ({ id, lang, title, about, lines, credit, cover }) => ({ books: booksFor(id, credit), id, lang, title, about, count: lines.length, asks: Boolean(reactions[lang].ask), credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
 const MAX_FILE = 8e6;
 async function bytesOf(req) {
   const parts = []; let n = 0;

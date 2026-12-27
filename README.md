@@ -12,6 +12,8 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 **The puzzle that forgets.** A finished tale becomes a puzzle on your shelf. The next day three pieces have fallen out. The narrator reads three lines, some of them lies, and you win the pieces back from memory, with the page shut. Remember all three and the pieces stay for three days, then seven. **Test me now** lets you try it straight away.
 
+**Say it or type it.** Call out a lie and the narrator asks, “तो फिर सच क्या है?” The microphone sign lights up and you just answer. We added this after the first two people who tried Jhooth were unsure whether to speak or type. The game now also learns how loud its own narrator is, so it stops less often when nobody has shouted.
+
 **Read on.** Each tale ends with a free StoryWeaver book to read next, in the same language.
 
 **Two players, one phone.** A red crow at one end, a green one at the other. Whoever taps first must answer.

@@ -1,6 +1,7 @@
 {
   "hi-IN": {
     "voice": "shubh_hi_stories_mixed",
+    "ask": { "text": "तो फिर सच क्या है?" },
     "pakka": { "text": "पक्का?", "tone": "whisper" },
     "caught": { "text": "अरे! पकड़ लिया। हाँ, वह झूठ था।", "tone": "sad" },
     "half": { "text": "ठीक है, झूठ तो था। पर असली बात यह थी।", "tone": "sad" },
@@ -12,6 +13,7 @@
   },
   "en-IN": {
     "voice": "dev_en_conversational",
+    "ask": { "text": "Toh phir sach kya hai?" },
     "pakka": { "text": "Pakka? Are you sure?", "tone": "whisper" },
     "caught": { "text": "Oh no. You caught me. Yes, that was a lie.", "tone": "sad" },
     "half": { "text": "Fine, it was a lie. But here is what really happened.", "tone": "sad" },

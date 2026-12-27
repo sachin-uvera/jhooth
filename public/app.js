@@ -1,3 +1,4 @@
+import { newEar } from '/ear.js';
 import { music, musicButton } from '/music.js';
 import { focus, holes, mini, place, scene, thumb } from '/puzzle.js';
 import { checked, missing, played } from '/shelf.js';
@@ -96,7 +97,8 @@ async function openMic() {
   if (!live) throw new Error('Voice mode needs the Sarvam connection, which is off. You can still tap and type.');
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Error('This browser cannot share its microphone here. You can still tap and type.');
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  // No automatic gain: it lifts a faint narrator until it is as loud as a shout.
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } }); }
   catch { throw new Error('The microphone is blocked. Allow it in your browser settings, or tap and type.'); }
   const m = { stream };
   try {
@@ -107,7 +109,8 @@ async function openMic() {
     m.ws = new WebSocket(`${location.origin.replace('http', 'ws')}/mic?round=${game.id}`);
     m.ws.binaryType = 'arraybuffer';
     node.port.onmessage = ({ data }) => {
-      if (m.ws.readyState === WebSocket.OPEN) m.ws.send(data.pcm);
+      // Silence while the narrator asks the question, or it would be taken for the answer.
+      if (m.ws.readyState === WebSocket.OPEN) m.ws.send(deaf ? new ArrayBuffer(data.pcm.byteLength) : data.pcm);
       listenFor(data.level);
     };
     m.ws.onmessage = ({ data }) => heard(JSON.parse(data));
@@ -116,13 +119,12 @@ async function openMic() {
       m.ws.addEventListener('message', () => { clearTimeout(t); ok(); }, { once: true });
       m.ws.addEventListener('close', () => { clearTimeout(t); no(); }, { once: true });
     });
-    m.ws.onclose = () => { if (mic === m) { closeMic(); hint(); notice('Voice stopped working. Hit the crow instead.'); } };
+    m.ws.onclose = () => { if (mic === m) { closeMic(); hint(); sign(); notice('Voice stopped working. Hit the crow instead.'); } };
     mic = m;
   } catch { stop(m); throw new Error('Voice could not connect. You can still tap and type.'); }
 }
 // The narrator stops the moment someone speaks up, because "Jhooth!" is hard to recognise under another voice.
-// `room` is the usual level at the microphone, including any narrator it picks up from a speaker.
-let hold = null, room = 0.01, loud = 0, fussy = 1;
+let hold = null, ear = newEar(), deaf = false, spokeAt = 0;
 function listenFor(level) {
   const now = performance.now();
   if (hold) {
@@ -130,27 +132,32 @@ function listenFor(level) {
     else if (now > hold.until) release();
     return;
   }
-  if (game?.phase !== 'listening') { loud = 0; return; }
-  const bar = Math.max(0.025, room * 3.5) * fussy;
-  if (level > bar) loud++;
-  else { loud = 0; room += (level - room) * (level < room ? 0.2 : 0.05); }
-  if (loud < 2) return;
-  loud = 0;
-  hold = { bar, since: now, until: now + 1500, resume: !player.paused, elapsedMs: now - 200 - game.lineStart, said: $('state').textContent };
+  if (game?.phase === 'pakka') {
+    if (level > 0.02) spokeAt = now;
+    $('sign').style.setProperty('--level', deaf ? 0 : Math.min(1, level * 8).toFixed(2));
+  }
+  if (game?.phase !== 'listening') return ear.rest();
+  const bar = ear.hears(level, !player.paused);
+  if (!bar) return;
+  hold = { bar, since: now, until: now + 1500, resume: !player.paused, elapsedMs: now - 300 - game.lineStart, said: $('state').textContent };
   $('state').textContent = 'I heard you…';
   player.pause();
 }
 function release() {
   const h = hold;
   hold = null;
-  fussy = Math.min(4, fussy * 1.4); // it was not a call, so take more convincing next time
+  ear.wrong();
   $('state').textContent = h.said;
   if (h.resume) player.play().catch(() => stopClip?.());
 }
 function stop(m) { m.stream?.getTracks().forEach((t) => t.stop()); m.ctx?.close(); m.ws?.close(); }
 function closeMic() { const m = mic; mic = null; if (hold) release(); if (m) stop(m); }
 // A microphone near a speaker also hears the narrator, so a word that is on the page is not a call.
+// Nor is one that ends someone's own sentence: जो is a common word. After the narrator's words, it can be a shout.
+const wordsOf = (s) => s.toLowerCase().split(/[\s।.,!?"'“”‘’;:-]+/).filter(Boolean);
 function nearly(text) {
+  const before = wordsOf(text).slice(0, -1);
+  if (before.length > 1 && !game.words.has(before.at(-1))) return false;
   const word = text.match(NEARLY)?.[2].replace(/[।.,!]+$/, '').toLowerCase();
   return !!word && !game.alike.some((w) => w.startsWith(word));
 }
@@ -160,13 +167,16 @@ function heard({ type, text }) {
     if (CALL.test(text) || (hold && nearly(text))) return object();
     if (hold && type === 'final') return release();
   }
-  if (game.phase === 'pakka' && type === 'final') {
+  if (game.phase === 'pakka') {
     // Just after a call, words before "Jhooth!" may be the narrator, heard through the speaker.
     const at = text.search(CALL), early = performance.now() - game.calledAt < 1500;
     if (at < 0 && early) return;
-    const tidy = (s) => s.replace(CALL, '').replace(/^[\s!।,.?]+|[\s!।,.?]+$/g, '');
+    const tidy = (s) => s.replace(new RegExp(CALL, 'gi'), '').replace(/^[\s!।,.?]+|[\s!।,.?]+$/g, '');
     const claim = (at < 0 ? '' : tidy(text.slice(at))) || (early ? '' : tidy(text));
-    if (NOT_A_CLAIM.test(claim) || (claim.split(/\s+/).length < 2 && NEARLY.test(claim))) return;
+    if (NOT_A_CLAIM.test(claim) || claim.split(/\s+/).every((w) => NEARLY.test(w))) return;
+    game.answering = true;
+    if (type !== 'final') return;
+    if (deaf) hush();
     $('claim').value = claim;
     $('heard').textContent = 'That is what I heard. Fix it if I got it wrong.';
   }
@@ -177,7 +187,7 @@ async function choose(story, dare) {
   const fresh = $('fresh').checked;
   music(false);
   const r = await call('rounds', dare ? { dare } : { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
-  room = 0.01; fussy = 1;
+  ear = newEar();
   story = r.story;
   game = { ...r, dare, line: 0, phase: 'reading', lineStart: 0, race: duel && { Red: 0, Green: 0 }, by: {} };
   document.body.classList.toggle('duel', duel);
@@ -203,8 +213,9 @@ async function begin(withVoice) {
   let problem;
   try {
     if (withVoice) await openMic().catch((e) => { problem = e.message; });
-    // The page is forgotten so nobody can peek. Only its words that sound like a call are kept.
-    game.alike = game.page.join(' ').toLowerCase().split(/[\s।.,!?"'“”‘’;:-]+/).filter((w) => NEARLY.test(w));
+    // The page is forgotten so nobody can peek. Only its separate words are kept, to tell the narrator from a shout.
+    game.words = new Set(wordsOf(game.page.join(' ')));
+    game.alike = [...game.words].filter((w) => NEARLY.test(w));
     delete game.page;
     $('page').replaceChildren();
     scene(game.story.art, 'playing');
@@ -266,16 +277,48 @@ const object = guard(async (who = 'Red') => {
   await new Promise((r) => setTimeout(r, 380));
   $('claim').value = '';
   $('claim').lang = game.lang.slice(0, 2);
-  $('heard').textContent = mic ? 'Say it, or type it.' : 'Type it in Hindi or English, or leave it empty if you only have a hunch.';
+  $('heard').textContent = 'Only have a hunch? Leave it empty.';
   asking(false);
   game.asked = false;
   game.calledAt = performance.now();
+  game.answering = false;
   game.phase = 'pakka';
+  sign();
   show('pakka', mic ? 'pakkaTitle' : 'claim');
+  question();
+});
+// The narrator asks out loud, so people answer out loud. Someone who is already answering is not talked over.
+async function question() {
+  const g = game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (!g.story.asks) return;
+  if (mic) {
+    spokeAt = performance.now();
+    for (let i = 0; i < 20 && performance.now() - spokeAt < 900; i++) await wait(150);
+  }
+  if (game !== g || g.phase !== 'pakka' || g.asked || g.answering) return;
+  deaf = true;
+  sign();
+  try { await say(`reaction/${g.lang}/ask`, g.lang); await wait(200); }
+  catch { /* the question is on the screen too */ }
+  finally { deaf = false; sign(); }
+}
+// The microphone sign: lit while it listens, a button when the microphone is off.
+function sign() {
+  const can = live && !game.race && !!navigator.mediaDevices?.getUserMedia;
+  $('sign').hidden = !can;
+  $('sign').disabled = !!mic;
+  $('sign').className = mic && !deaf ? 'on' : '';
+  $('signText').textContent = !mic ? 'Tap to say it' : deaf ? 'The narrator is asking…' : 'Listening. Say what the page said.';
+  $('claimLabel').textContent = can ? 'Or type it' : 'What did the page say?';
+}
+$('sign').onclick = guard(async () => {
+  $('sign').disabled = true;
+  $('signText').textContent = 'Turning the microphone on…';
+  try { await openMic(); hint(); } finally { sign(); }
 });
 // First the answer, then the doubt: "Pakka?" is asked once, after the player has committed.
 function asking(sure) {
-  $('pakkaTitle').innerHTML = (game.race ? `${game.who}: ` : '') + (sure ? '<span lang="hi">पक्का?</span> Are you sure?' : 'What really happened?');
+  $('pakkaTitle').innerHTML = (game.race ? `${game.who}: ` : '') + (sure ? '<span lang="hi">पक्का?</span> Are you sure?' : '<span lang="hi">तो फिर सच क्या है?</span> <br>What really happened?');
   $('claimButtons').hidden = sure;
 }
 const claim = guard(async (withdraw) => {
