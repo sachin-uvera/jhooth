@@ -252,7 +252,7 @@ server.on('upgrade', (req, socket, head) => {
 });
 function relay(client, entry) {
   const names = [...new Set(entry.story.lines.flatMap((l) => l.text.match(/[\p{L}\p{M}]{4,}/gu) ?? []))].slice(0, 44);
-  const up = sarvam.listen(entry.story.lang, ['झूठ', 'jhooth', 'पक्का', ...names]);
+  const up = sarvam.listen(entry.story.lang, ['झूठ', 'jhooth', 'पक्का', ...[reactions[entry.story.lang].call ?? []].flat(), ...names]);
   const close = () => { entry.mic = false; clearTimeout(timer); clearInterval(meter); client.close(); if (up.readyState === up.CONNECTING) up.terminate(); else up.close(); };
   const timer = setTimeout(close, MIC_MS);
   const minute = () => { if (sarvam.hasKey()) spend(0.5); else close(); };

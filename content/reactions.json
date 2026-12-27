@@ -23,6 +23,7 @@
   },
   "mr-IN": {
     "voice": "mukul_mr_stories",
+    "call": "खोटं",
     "pakka": { "text": "नक्की?", "tone": "whisper" },
     "caught": { "text": "अरे! पकडलंस मला. हो, ते खोटं होतं.", "tone": "sad" },
     "half": { "text": "ठीक आहे, ते खोटं होतं. पण खरी गोष्ट ही होती.", "tone": "sad" },
@@ -34,6 +35,7 @@
   },
   "kn-IN": {
     "voice": "chaitra_kn_narration",
+    "call": "ಸುಳ್ಳು",
     "pakka": { "text": "ಪಕ್ಕಾ?", "tone": "whisper" },
     "caught": { "text": "ಅಯ್ಯೋ! ಸಿಕ್ಕಿಬಿದ್ದೆ. ಹೌದು, ಅದು ಸುಳ್ಳು.", "tone": "sad" },
     "half": { "text": "ಸರಿ, ಅದು ಸುಳ್ಳೇ. ಆದರೆ ನಿಜವಾಗಿ ನಡೆದದ್ದು ಇದು.", "tone": "sad" },
@@ -45,6 +47,7 @@
   },
   "te-IN": {
     "voice": "tarun_te_narration",
+    "call": "అబద్ధం",
     "pakka": { "text": "పక్కా?", "tone": "whisper" },
     "caught": { "text": "అయ్యో! దొరికిపోయాను. అవును, అది అబద్ధం.", "tone": "sad" },
     "half": { "text": "సరే, అది అబద్ధమే. కానీ అసలు జరిగింది ఇది.", "tone": "sad" },
@@ -56,6 +59,7 @@
   },
   "bn-IN": {
     "voice": "bimal_bn_suspense",
+    "call": "মিথ্যে",
     "pakka": { "text": "পাক্কা?", "tone": "whisper" },
     "caught": { "text": "এই রে! ধরে ফেললে। হ্যাঁ, ওটা মিথ্যে ছিল।", "tone": "sad" },
     "half": { "text": "ঠিক আছে, ওটা মিথ্যে ছিল। কিন্তু আসল কথাটা এই।", "tone": "sad" },
@@ -67,6 +71,7 @@
   },
   "ta-IN": {
     "voice": "aravind_ta_suspense",
+    "call": "பொய்",
     "pakka": { "text": "நிச்சயமா?", "tone": "whisper" },
     "caught": { "text": "ஐயோ! மாட்டிக்கிட்டேன். ஆமாம், அது பொய்.", "tone": "sad" },
     "half": { "text": "சரி, அது பொய்தான். ஆனால் உண்மையில் நடந்தது இது.", "tone": "sad" },
@@ -78,6 +83,7 @@
   },
   "ml-IN": {
     "voice": "midhun_ml_companion",
+    "call": "നുണ",
     "pakka": { "text": "ഉറപ്പാണോ?", "tone": "whisper" },
     "caught": { "text": "അയ്യോ! പിടിച്ചുപോയി. അതെ, അത് നുണയായിരുന്നു.", "tone": "sad" },
     "half": { "text": "ശരി, അത് നുണ തന്നെ. പക്ഷേ ശരിക്കും നടന്നത് ഇതാണ്.", "tone": "sad" },
@@ -89,6 +95,7 @@
   },
   "or-IN": {
     "voice": "soumya_or_stories",
+    "call": "ମିଛ",
     "pakka": { "text": "ପକ୍କା?", "tone": "whisper" },
     "caught": { "text": "ଆରେ! ଧରିନେଲ। ହଁ, ତାହା ମିଛ ଥିଲା।", "tone": "sad" },
     "half": { "text": "ଠିକ୍ ଅଛି, ତାହା ମିଛ ଥିଲା। କିନ୍ତୁ ଅସଲ କଥା ଏହା।", "tone": "sad" },
@@ -97,5 +104,17 @@
     "withdraw": { "text": "କ'ଣ, ଡରିଗଲ? ଆଗକୁ ଶୁଣ।", "tone": "happy" },
     "end": { "text": "କାହାଣୀ ସରିଲା। ଏବେ ଲଫାପା ଖୋଲ।", "tone": "whisper" },
     "fooled": { "text": "ହା ହା! ମୋ କଥା ବିଶ୍ୱାସ କଲ? ବହିରେ ଅଲଗା ଲେଖାଥିଲା।", "tone": "happy" }
+  },
+  "gu-IN": {
+    "voice": "bhavik_gu_conversation",
+    "call": "જૂઠું",
+    "pakka": { "text": "પાક્કું?", "tone": "whisper" },
+    "caught": { "text": "અરે! પકડી લીધો મને. હા, એ જૂઠું હતું.", "tone": "sad" },
+    "half": { "text": "ઠીક છે, એ જૂઠું હતું. પણ સાચી વાત આ હતી.", "tone": "sad" },
+    "gloat": { "text": "હા હા! એ તો સાચું હતું. ચોપડીમાં જોઈ લે.", "tone": "happy" },
+    "fair": { "text": "ચાલ, બરાબરી. ચોપડીમાં આ લખ્યું છે." },
+    "withdraw": { "text": "કેમ, ડર લાગ્યો? આગળ સાંભળ.", "tone": "happy" },
+    "end": { "text": "વાર્તા પૂરી. હવે પરબીડિયું ખોલ.", "tone": "whisper" },
+    "fooled": { "text": "હા હા! મારી વાત માની લીધી? ચોપડીમાં તો બીજું લખ્યું હતું.", "tone": "happy" }
   }
 }

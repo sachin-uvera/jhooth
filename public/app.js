@@ -7,7 +7,7 @@ const player = new Audio();
 let game = null, stories = [], live = false, mic = null, playToken = 0, lying = false;
 
 // The same words as in lib/game.js: a test keeps the two in step.
-const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b|ಸುಳ್ಳ|[ಜಝ]ೂ[ಟಠತಥ]|అబద్ధ|అబద్ద|[జఝ]ూ[టఠతథ]|खोट[ंेा]|মিথ্য|[জঝ][ুূ][টঠত]|നുണ|കള്ളം|[ജഝ]ൂ[ടഠതഥ]|பொய்|ஜூ[டத]|ମିଛ|[ଜଝ][ୁୂ][ଟଠତ])/i;
+const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b|ಸುಳ್ಳ|[ಜಝ]ೂ[ಟಠತಥ]|అబద్ధ|అబద్ద|[జఝ]ూ[టఠతథ]|खोट[ंेा]|মিথ্য|[জঝ][ুূ][টঠত]|നുണ|കള്ളം|[ജഝ]ൂ[ടഠതഥ]|பொய்|ஜூ[டத]|ମିଛ|[જઝ][ુૂ][ઠટતથ]|ખોટ[ુાી]|[ଜଝ][ୁୂ][ଟଠତ])/i;
 // While someone talks, झूठ is often first heard as जो, जोर, चूट or "Juk". Only trusted while the narrator is on hold for them.
 const NEARLY = /(^|\s)([झजच][ूोु]\S*|j[hou]\S*)[\s।.,!]*$/i;
 const NOT_A_CLAIM = /^(पक्का|pakka|are you sure|sure|हाँ|हां|haan|yes|yeah|है|hai|\s|[?!।.,])*$/i;
