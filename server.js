@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { added, addStory, AddError, coverOf, goodLies } from './lib/add.js';
+import { added, addStory, AddError, coverOf, goodLies, soundType } from './lib/add.js';
 import { countPlay, createDare, dare, DareError } from './lib/dare.js';
 import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, pickRecall, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
@@ -120,6 +120,27 @@ async function api(req, res, path) {
       warn('Adding a story failed', e);
       throw new Bad(502, 'The story could not be read just now. Try again in a minute.');
     }
+  }
+  if (path[0] === 'dictate' && req.method === 'POST') {
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') throw new Bad(403, 'Tell stories from the Jhooth page.');
+    if (!sarvam.hasKey()) throw new Bad(503, 'Telling a story aloud needs the Sarvam connection, which is off. You can type it.');
+    if (!allow('dictate', ip, 20, 600_000) || !allow('dictate', 'everyone', 200, 86_400_000)) throw new Bad(429, 'Too many recordings. Wait a few minutes, or type the story.');
+    const sound = await bytesOf(req), type = soundType(sound);
+    if (!type) throw new Bad(422, 'That recording could not be read. You can type the story.');
+    try { return send(res, 200, { text: await sarvam.dictate(sound, type) }); }
+    catch (e) { warn('Dictate failed', e); throw new Bad(502, 'That could not be written down just now. Try again, or type it.'); }
+  }
+  if (path[0] === 'meaning' && req.method === 'GET') {
+    const story = await find(path[1] ?? '');
+    if (!story) throw new Bad(404, 'No such story');
+    if (!allow('meaning', ip, 30, 600_000)) throw new Bad(429, 'Too many translations. Wait a few minutes and try again.');
+    // The jackal tale is told in many languages, and our own English version needs no translator.
+    const own = stories.find((s) => s.id === story.id.replace(/-[a-z]{2}$/, '') && s.lang === 'en-IN');
+    if (own) return send(res, 200, { text: own.lines.map((l) => l.text).join(' ') });
+    let text = null;
+    try { text = await sarvam.meaning(story.lines.map((l) => l.text), story.lang); } catch (e) { warn('Translate failed', e); }
+    if (!text) throw new Bad(502, 'The English is not available just now.');
+    return send(res, 200, { text, ai: true });
   }
   if (req.method === 'GET' && path[0] === 'stories') {
     const mine = await Promise.all((new URL(req.url, 'http://x').searchParams.get('mine') ?? '').split(',').slice(0, 30).map(added));

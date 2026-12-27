@@ -197,6 +197,7 @@ async function choose(story, dare) {
   $('title').textContent = r.title;
   $('title').lang = $('page').lang = r.lang.slice(0, 2);
   $('page').replaceChildren(...r.page.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  $('meaning').hidden = !live || r.lang === 'en-IN';
   $('beads').replaceChildren(...r.page.map(() => document.createElement('i')));
   $('dared').hidden = !dare;
   $('voice').hidden = !live || duel; // the microphone can't tell who shouted
@@ -206,6 +207,17 @@ async function choose(story, dare) {
   scene(story.art, 'whole');
   show('read', 'title');
 }
+$('meaning').onclick = guard(async () => {
+  const g = game;
+  $('meaning').disabled = true;
+  try {
+    const { text, ai } = await call(`meaning/${g.story.id}`);
+    if (game !== g || !g.page) return; // the page has closed
+    $('page').append(Object.assign(document.createElement('p'), { id: 'english', lang: 'en', textContent: text }));
+    if (ai) $('page').append(Object.assign(document.createElement('p'), { className: 'small', lang: 'en', textContent: 'Translated by AI. If it differs from the page, the page is right.' }));
+    $('meaning').hidden = true;
+  } finally { $('meaning').disabled = false; }
+});
 async function begin(withVoice) {
   const buttons = [$('voice'), $('tap')];
   buttons.forEach((b) => { b.disabled = true; });
@@ -668,7 +680,45 @@ async function list() {
   shelve();
   if (live) $('stories').append(tile(thumb('add', '/art/add.svg'), 'Add a story', 'Choose one from StoryWeaver', 'en', () => { notice(); show('add', 'addTitle'); }));
 }
-$('addBack').onclick = () => { notice(); show('home'); };
+// A story told aloud, half a minute at a time. Each part is added to the text, where it can be corrected.
+let tape = null;
+const said = (t) => { $('telling').textContent = t; };
+$('tell').onclick = async () => {
+  if (tape) return tape.stop();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return said('This browser cannot record. You can type the story.');
+  $('tell').disabled = true;
+  music(false);
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { said('The microphone is blocked. Allow it in your browser settings, or type.'); return; }
+  finally { $('tell').disabled = false; }
+  const parts = [], end = Date.now() + 28_000; // Dictate takes 30 seconds at most
+  const t = tape = new MediaRecorder(stream);
+  const left = () => { const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) t.stop(); else $('tell').textContent = `Stop (${s})`; };
+  const clock = setInterval(left, 500);
+  t.ondataavailable = (e) => parts.push(e.data);
+  t.onstop = async () => {
+    clearInterval(clock);
+    stream.getTracks().forEach((x) => x.stop());
+    tape = null;
+    $('tell').textContent = 'Tell it aloud';
+    if (document.body.dataset.screen !== 'add') return said('');
+    $('tell').disabled = true;
+    said('Writing it down…');
+    try {
+      const res = await fetch('/api/dictate', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: new Blob(parts) }), r = await res.json();
+      if (!res.ok) throw new Error(r.error);
+      $('text').value = `${$('text').value} ${r.text}`.trim();
+      if (r.text) $('tell').textContent = 'Tell the next part';
+      said(r.text ? 'Written down. Check it, tell the next part, or add the story.' : 'Nothing was heard. Try again.');
+    } catch (e) { said(e instanceof TypeError ? 'No connection. Check your internet, then try again.' : e.message); }
+    finally { $('tell').disabled = false; }
+  };
+  t.start();
+  left();
+  said('Tell the story now.');
+};
+$('addBack').onclick = () => { notice(); show('home'); tape?.stop(); said(''); $('tell').textContent = 'Tell it aloud'; };
 $('addForm').onsubmit = async (e) => {
   e.preventDefault();
   notice();

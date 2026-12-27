@@ -45,10 +45,12 @@ Open http://localhost:3000. Without a Sarvam key you can play the recorded tales
 | Bulbul | Performs the narrator |
 | Document AI | Reads a story from a PDF or a photo of a page |
 | Saaras | Hears "Jhooth!" and your correction while the narrator is talking |
+| Translate | Tells a Hindi or added tale in English under its page, for families who share a story but not a script. Prism checks it against the page first |
+| Dictate | Writes down a story you tell aloud, half a minute at a time |
 
 ## Add a story
 
-Choose **Add a story**, open the [StoryWeaver](https://storyweaver.org.in/en/stories) list, and pick a Hindi or English book. Paste its address for the credits, then paste the text or upload its PDF or a page photo. Sarvam 105B shortens it if it is longer than 12 sentences. Prism checks that it is fiction and suits all ages, and that a shortened tale matches the source and keeps the ending. StoryWeaver books are CC BY 4.0, so the credit is shown with the tale. Added stories are saved in `data/`.
+Choose **Add a story**, open the [StoryWeaver](https://storyweaver.org.in/en/stories) list, and pick a Hindi or English book. Paste its address for the credits, then paste the text or upload its PDF or a page photo. You can also tell your own story aloud, and correct the text before you add it. Sarvam 105B shortens it if it is longer than 12 sentences. Prism checks that it is fiction and suits all ages, and that a shortened tale matches the source and keeps the ending. StoryWeaver books are CC BY 4.0, so the credit is shown with the tale. Added stories are saved in `data/`.
 
 ## The page decides, not the AI
 

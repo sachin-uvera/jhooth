@@ -47,6 +47,8 @@ body:not([data-screen=home], [data-screen=add]) #music { display: none; }
 .check input { width: 1.4rem; height: 1.4rem; accent-color: var(--rani); }
 #page { margin: 1rem 0; font-size: 1.25rem; line-height: 1.65; }
 #page p { margin: 0 0 .35rem; }
+#page #english { margin-top: 1rem; padding-top: 1rem; border-top: 3px solid var(--line); font-size: 1.125rem; line-height: 1.5; }
+#page .small { margin: .35rem 0 0; }
 #listen { text-align: center; justify-items: center; display: grid; }
 #score { font-weight: 700; margin: 0 0 .6rem; }
 #beads { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
