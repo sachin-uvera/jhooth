@@ -107,8 +107,10 @@ section { background: var(--paper); padding: 1.4rem 1.4rem 1.6rem; border-radius
 .bare { overflow: hidden; }
 .bare main { visibility: hidden; }
 @media (max-width: 43.7rem) {
-  [data-screen=home] main { padding-top: 22dvh; padding-bottom: 5rem; }
-  body:not(.bare) #table { height: 46dvh; bottom: auto; }
+  /* On phones the picture sits at the top of the page, with its buttons on it, and scrolls away. svh: the browser's bars must not resize it. */
+  [data-screen=home] main { padding-top: max(22svh, 10rem); }
+  [data-screen=home]:not(.bare) :is(#table, #puzzle) { position: absolute; bottom: auto; height: max(46svh, 20rem); mask-image: linear-gradient(#000 60%, transparent); }
+  #view { position: absolute; top: max(.75rem, env(safe-area-inset-top)); bottom: auto; }
 }
 #puzzle svg { width: 100%; height: 100%; display: block; }
 #puzzle path { fill: none; }

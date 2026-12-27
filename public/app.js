@@ -540,8 +540,11 @@ async function table() {
     try { board = await (await import('/board.js')).board($('table'), [...art.slice(from), ...art.slice(0, from)], flat); document.body.dataset.table = ''; }
     catch (e) { console.warn('No 3D here, keeping the flat picture:', e.message); flat(); }
   }
-  if (board) board.run(on());
+  if (board) board.run(on() && seen()); // on phones the puzzle scrolls away: don't drain the battery for it
 }
+const seen = () => $('table').getBoundingClientRect().bottom > 0;
+let inView = true;
+addEventListener('scroll', () => { if (inView !== (inView = seen())) table(); }, { passive: true });
 $('bare').onclick = () => bare(!document.body.classList.contains('bare'));
 $('motion').onclick = () => { moving = !moving; try { localStorage.setItem('motion', moving ? 'on' : 'off'); } catch { /* private window */ } table(); };
 
