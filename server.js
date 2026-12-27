@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -227,8 +229,9 @@ export const server = createServer(async (req, res) => {
     const file = normalize(join(root, 'public', path === '/' ? 'index.html' : path));
     if (!file.startsWith(join(root, 'public')) || !TYPES[extname(file)]) throw new Bad(404, 'Not found');
     const data = await readFile(file).catch(() => { throw new Bad(404, 'Not found'); });
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] });
-    res.end(data);
+    const zip = /\.(html|css|js|svg)$/.test(file) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)], Vary: 'Accept-Encoding', ...(zip && { 'Content-Encoding': 'gzip' }) });
+    res.end(zip ? await promisify(gzip)(data) : data);
   } catch (e) {
     const status = e instanceof Bad ? e.status : e instanceof URIError ? 400 : 500;
     if (status === 500) console.error(e);

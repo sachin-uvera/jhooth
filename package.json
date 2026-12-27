@@ -13,9 +13,14 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "voices": "node scripts/build-audio.js"
+    "voices": "node scripts/build-audio.js",
+    "board": "esbuild src/board.js --bundle --minify --format=esm --target=es2022 --outfile=public/board.js"
   },
   "dependencies": {
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
   }
 }

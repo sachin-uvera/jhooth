@@ -16,6 +16,7 @@
 </head>
 <body data-screen="home">
 <div id="puzzle" aria-hidden="true"></div>
+<canvas id="table" aria-hidden="true"></canvas>
 <main>
   <button id="music" type="button" class="off">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="waves" d="M16 8.5q3 3.5 0 7M18.6 6q5 6 0 12"/><path class="cross" d="m16.5 9.5 5 5m0-5-5 5"/></svg>
@@ -157,6 +158,10 @@
     </div>
   </section>
 </main>
+<div id="view" role="group" aria-label="Background">
+  <button id="bare" type="button">Hide page</button>
+  <button id="motion" type="button">Pause motion</button>
+</div>
 <noscript>Jhooth needs JavaScript to play.</noscript>
 </body>
 </html>

@@ -16,6 +16,7 @@ function show(name, focus) {
   for (const s of SCREENS) $(s).hidden = s !== name;
   document.body.dataset.screen = name;
   music(name === 'home' || name === 'add');
+  bare(false); table();
   window.scrollTo(0, 0);
   if (focus) $(focus).focus();
 }
@@ -525,11 +526,32 @@ $('addForm').onsubmit = async (e) => {
   finally { $('addButton').disabled = false; }
 };
 
+/* ---- The moving puzzle behind the home page ---- */
+let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, board = null, first = '';
+try { moving = { on: true, off: false }[localStorage.getItem('motion')] ?? moving; } catch { /* private window */ }
+function bare(on) { document.body.classList.toggle('bare', on); $('bare').textContent = on ? 'Show page' : 'Hide page'; }
+async function table() {
+  const on = () => moving && document.body.dataset.screen === 'home';
+  $('motion').textContent = moving ? 'Pause motion' : 'Play motion';
+  if (on() && first && board === null) {
+    board = false; // one try only
+    const flat = () => { board = false; delete document.body.dataset.table; $('motion').hidden = true; };
+    const art = stories.map((s) => s.art).filter((a, i, all) => a.startsWith('/art/') && a !== '/art/book.svg' && all.indexOf(a) === i), from = art.indexOf(first);
+    try { board = await (await import('/board.js')).board($('table'), [...art.slice(from), ...art.slice(0, from)], flat); document.body.dataset.table = ''; }
+    catch (e) { console.warn('No 3D here, keeping the flat picture:', e.message); flat(); }
+  }
+  if (board) board.run(on());
+}
+$('bare').onclick = () => bare(!document.body.classList.contains('bare'));
+$('motion').onclick = () => { moving = !moving; try { localStorage.setItem('motion', moving ? 'on' : 'off'); } catch { /* private window */ } table(); };
+
 musicButton($('music'));
 music(true);
 guard(async () => {
   await list();
-  scene(stories[Math.floor(Math.random() * 4)].art, 'whole');
+  first = stories[Math.floor(Math.random() * 4)].art;
+  scene(first, 'whole');
+  table();
   traps().catch(() => {});
   const dare = new URLSearchParams(location.search).get('dare');
   if (dare) await choose(null, dare).catch((e) => { history.replaceState(null, '', '/'); throw e; });

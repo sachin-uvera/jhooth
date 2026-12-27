@@ -97,6 +97,19 @@ section { background: var(--paper); padding: 1.4rem 1.4rem 1.6rem; border-radius
 #listen .small { margin: 0; }
 #open { margin-top: .75rem; }
 #puzzle { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+/* On the home page the puzzle is a real 3D one that keeps changing its picture. The flat one stays for anyone who can't or won't have that. */
+#table { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: none; }
+[data-screen=home][data-table] #table { display: block; }
+[data-screen=home][data-table] #puzzle { display: none; }
+#view { position: fixed; left: .75rem; bottom: max(.75rem, env(safe-area-inset-bottom)); display: none; gap: .5rem; }
+[data-screen=home] #view { display: flex; }
+#view button { background: var(--paper); font-size: 1rem; padding: .5rem .9rem; min-height: 2.75rem; }
+.bare { overflow: hidden; }
+.bare main { visibility: hidden; }
+@media (max-width: 43.7rem) {
+  [data-screen=home] main { padding-top: 22dvh; padding-bottom: 5rem; }
+  body:not(.bare) #table { height: 46dvh; bottom: auto; }
+}
 #puzzle svg { width: 100%; height: 100%; display: block; }
 #puzzle path { fill: none; }
 #puzzle .soft { filter: blur(26px) saturate(1.15); }
