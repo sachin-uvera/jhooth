@@ -6,7 +6,17 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 *झूठ बोले कौवा काटे:* tell a lie and the crow will bite. So the crow is the buzzer.
 
-**Play it:** https://jhooth-production.up.railway.app
+**Play it:** https://jhooth-production.up.railway.app &nbsp; **Watch it:** [demo video](https://www.youtube.com/watch?v=uKt0FZxxX1k)
+
+![Four phone screens: the home page, the Blue Jackal tale to read, the narrator reading with three puzzle pieces missing, and a caught lie next to what the page really said](docs/game.png)
+
+## Try it in three minutes
+
+1. **Ten seconds:** press **Catch a lie in 10 seconds**. One line, one tap, no microphone.
+2. **One round:** pick *The Blue Jackal*, read it, and press **Play with my voice**. Shout "Jhooth!" when the narrator lies, then say what the page said. Earphones help.
+3. **The next day, now:** go back to the home page and press **Test me now** on your shelf. How much of the tale do you still remember?
+
+## What it does
 
 **Now you lie.** Change one detail in three lines of a tale, and the narrator performs your lies. Send the link to a friend and see whether they catch you.
 
@@ -35,6 +45,21 @@ npm start
 Open http://localhost:3000. Without a Sarvam key you can play the recorded tales by tapping and typing. Add `JHOOTH_SARVAM_API_KEY` to `.env` for voice mode, new lies, challenges and added stories.
 
 `npm test` checks the rules. `npm run voices` counts the characters to record; `node scripts/build-audio.js --go` records them, which uses Sarvam credits.
+
+## How a round works
+
+```mermaid
+flowchart LR
+  page[The tale, on the page] --> lies[Three lies<br>prepared, by a friend, or new from Sarvam 105B]
+  lies --> voice[Bulbul reads it aloud]
+  voice --> shout{"Jhooth!"<br>Saaras or a tap}
+  shout --> say[You say what the page said]
+  say --> match[Prism: does the answer<br>match the page?]
+  page --> code[Plain code: does the line<br>differ from the page?]
+  match --> verdict[Points and a puzzle piece]
+  code --> verdict
+  verdict --> shelf[Next day: pieces fall out,<br>win them back from memory]
+```
 
 ## How it uses Sarvam
 
