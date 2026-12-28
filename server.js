@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { added, addStory, AddError, coverOf, goodLies, soundType } from './lib/add.js';
 import { countPlay, createDare, dare, DareError } from './lib/dare.js';
-import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, pickRecall, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
+import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, pickRecall, repeatsLie, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
 import { spend } from './lib/store.js';
 
@@ -227,6 +227,7 @@ async function api(req, res, path) {
           judge = 'prism';
         } catch (e) { warn('Prism failed, comparing words instead', e); }
       }
+      odds = odds.map((o, k) => (repeatsLie(round, lines[k], claim) ? 0 : o));
       p = odds[0];
       // People often object a line late. If the correction fits an earlier lie, that is the one they caught.
       const best = odds.indexOf(Math.max(...odds.slice(1)), 1);

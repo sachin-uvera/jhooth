@@ -28,7 +28,7 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 **Two players, one phone.** A red crow at one end, a green one at the other. Whoever taps first must answer.
 
-**Languages:** Hindi, English, Telugu, Kannada, Tamil, Gujarati and Odia. A tale in a new language goes live only after a speaker of it has checked every line.
+**Languages:** Hindi, English, Telugu, Kannada, Tamil, Gujarati, Odia, Marathi, Bengali and Malayalam. Marathi, Bengali and Malayalam are the newest, and we would love speakers of them to tell us what sounds wrong.
 
 **In a hurry?** "Catch a lie in 10 seconds" plays one line, with one tap and no microphone.
 

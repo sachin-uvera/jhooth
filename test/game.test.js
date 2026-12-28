@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { correctionIn, isCall, newRound, pickLies, reveal, settle, targetOf, validLie, wordOnlyJudge } from '../lib/game.js';
+import { correctionIn, isCall, newRound, pickLies, repeatsLie, reveal, settle, targetOf, validLie, wordOnlyJudge } from '../lib/game.js';
 
 const stories = JSON.parse(readFileSync(new URL('../content/stories.json', import.meta.url), 'utf8'));
 const jackal = stories.find((s) => s.id === 'jackal');
@@ -95,4 +95,12 @@ test('only real StoryWeaver book links are looked up', async () => {
   for (const bad of ['http://storyweaver.org.in/en/stories/99-a', 'https://storyweaver.org.in.evil.com/stories/99-a', 'https://evil.com/?storyweaver.org.in/stories/99-a', 'https://storyweaver.org.in/en/stories/../../admin', 'http://127.0.0.1/stories/9-a', 'x']) assert.equal(slugOf(bad), null, bad);
   assert.equal(fileType(Buffer.from('<html>')), null);
   assert.equal(fileType(Buffer.from('%PDF-1.7'))[1], 'application/pdf');
+});
+
+test('saying the lie back is not a right answer', () => {
+  const page = 'भान हरपून त्यानेही कोल्हेकुई केली.', lie = 'भान हरपून तो जोरजोरात हसला.';
+  const r = newRound({ lines: [{ text: page }, { text: 'It was blue.' }] }, [{ line: 0, text: lie }]);
+  assert.ok(repeatsLie(r, 0, 'खोटं! तो जोरजोरात हसला'));
+  for (const right of ['कोल्हेकुई केली', 'तो हसला नाही, कोल्हेकुई केली', 'भान हरपून']) assert.ok(!repeatsLie(r, 0, right), right);
+  assert.ok(!repeatsLie(r, 1, 'It was red'), 'a true line has no lie to repeat');
 });

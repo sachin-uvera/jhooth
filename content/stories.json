@@ -94,7 +94,6 @@
   },
   {
     "id": "jackal-mr",
-    "draft": true,
     "lang": "mr-IN",
     "title": "निळा कोल्हा",
     "about": "The Blue Jackal, in Marathi",
@@ -164,7 +163,6 @@
   },
   {
     "id": "jackal-bn",
-    "draft": true,
     "lang": "bn-IN",
     "title": "নীল শেয়াল",
     "about": "The Blue Jackal, in Bengali",
@@ -211,7 +209,6 @@
   },
   {
     "id": "jackal-ml",
-    "draft": true,
     "lang": "ml-IN",
     "title": "നീലക്കുറുക്കൻ",
     "about": "The Blue Jackal, in Malayalam",
