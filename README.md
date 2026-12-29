@@ -6,7 +6,7 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 *झूठ बोले कौवा काटे:* tell a lie and the crow will bite. So the crow is the buzzer.
 
-**Play it:** https://jhooth-production.up.railway.app &nbsp; **Watch it:** [demo video](https://www.youtube.com/watch?v=uKt0FZxxX1k)
+**Play it:** https://jhooth-production.up.railway.app &nbsp; **Watch it:** [demo video](https://youtube.com/shorts/Tg8X3cmr7QE)
 
 ![Four phone screens: the home page, the Blue Jackal tale to read, the narrator reading with three puzzle pieces missing, and a caught lie next to what the page really said](docs/game.png)
 
