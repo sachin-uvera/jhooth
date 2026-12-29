@@ -31,6 +31,11 @@
       <button class="main" id="quickStart">Catch a lie in 10 seconds</button>
       <button id="lieStart">Lie to a friend</button>
       <button id="duelStart">Two players, one phone</button>
+      <button id="familyStart" hidden>Use a family voice</button>
+    </div>
+    <div id="familyOn" hidden>
+      <p id="familyUntil"></p>
+      <button id="familyDelete">Delete this voice now</button>
     </div>
     <div id="shelf" hidden>
       <h2 id="shelfTitle" tabindex="-1">Your puzzles</h2>
@@ -108,6 +113,21 @@
     <label for="dareLink">Challenge link</label>
     <input id="dareLink" readonly>
     <div class="row"><button class="main" id="dareShare">Send it to a friend</button><button id="dareHome">Choose another tale</button></div>
+  </section>
+
+  <section id="family" hidden>
+    <h2 id="familyTitle" tabindex="-1">Let someone at home be the liar</h2>
+    <p class="hook">Ask Nani, Papa or anyone at home to read one sentence. The narrator will then tell the tales, and the lies, in their voice.</p>
+    <fieldset>
+      <legend>Read it in</legend>
+      <label class="check"><input type="radio" name="familyLang" id="familyHi" checked> <span>Hindi</span></label>
+      <label class="check"><input type="radio" name="familyLang" id="familyEn"> <span>English</span></label>
+    </fieldset>
+    <blockquote id="sentence"></blockquote>
+    <label class="check"><input type="checkbox" id="familyYes"> <span>This is my own voice. I am 18 or older, and I agree to have it copied for this game.</span></label>
+    <div class="row"><button class="main" id="familyRecord">Record</button><button id="familyBack">Back</button></div>
+    <p id="familyState" role="status"></p>
+    <p class="small">The recording goes to Sarvam, which makes the copy and keeps it until it is deleted. Jhooth keeps the copy's number and the lines spoken in it, not your recording. Both are deleted after two days, or when you press Delete. Only this browser can use the voice.</p>
   </section>
 
   <section id="read" hidden>

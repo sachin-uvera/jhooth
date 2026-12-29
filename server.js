@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { added, addStory, AddError, coverOf, goodLies, soundType } from './lib/add.js';
 import { countPlay, createDare, dare, DareError } from './lib/dare.js';
+import { ask, FamilyError, forget, lend, lent, speakAs, sweep } from './lib/family.js';
 import { claimQuestion, correctionIn, missedSoFar, newRound, pickLies, pickRecall, repeatsLie, reveal, settle, targetOf, wordOnlyJudge, LIES_PER_ROUND } from './lib/game.js';
 import * as sarvam from './lib/sarvam.js';
 import { spend } from './lib/store.js';
@@ -47,13 +48,13 @@ async function body(req) {
 }
 
 /** New lies are written while the player reads. Falls back to the prepared ones on any problem. */
-async function chooseLies(story, fresh) {
+async function chooseLies(story, fresh, family) {
   const prepared = pickLies(story.lies);
   if (!fresh || !sarvam.hasKey()) return { lies: prepared, source: 'prepared' };
   try {
     const lies = pickLies(await goodLies(story));
     const voice = reactions[story.lang].voice;
-    await Promise.all(lies.map((l) => sarvam.speak({ text: l.text, tone: story.lines[l.line].tone }, story.lang, voice)));
+    if (!family) await Promise.all(lies.map((l) => sarvam.speak({ text: l.text, tone: story.lines[l.line].tone }, story.lang, voice)));
     return { lies, source: 'fresh' };
   } catch (e) { warn('Fresh lies failed, using prepared ones', e); return { lies: prepared, source: 'prepared' }; }
 }
@@ -72,16 +73,25 @@ function quickRound(first) {
 }
 
 /** The memory check. The page is not sent: the player must remember it. */
-function recallRound(story) {
+function recallRound(story, family) {
   const { at, lies } = pickRecall(story), id = randomUUID();
   const part = { ...story, lines: at.map((i) => story.lines[i]) };
-  rounds.set(id, { born: Date.now(), story: part, round: newRound(part, lies) });
+  const entry = { born: Date.now(), story: part, round: newRound(part, lies), family };
+  rounds.set(id, entry);
+  if (family) rehearse(entry);
   return { id, lang: story.lang, title: story.title, count: at.length, story: card(story) };
 }
 
-async function sendVoice(res, line, lang) {
+/** Make the whole tale in the family voice while the player is still reading. */
+function rehearse({ story, round, family }) {
+  const lines = [...story.lines.map((_, i) => ({ text: round.spoken(i) })), ...Object.values(reactions[story.lang]).filter((l) => l.text)];
+  for (const l of lines) speakAs(family, l, story.lang).catch(() => {}); // asked for again, and reported, when it is played
+}
+
+async function sendVoice(res, line, lang, family) {
   let audio = null;
-  try { audio = await sarvam.speak(line, lang, reactions[lang].voice); } catch (e) { warn('Voice failed', e); }
+  if (family) try { audio = await speakAs(family, line, lang); } catch (e) { warn('Family voice failed, using the narrator', e); }
+  if (!audio) try { audio = await sarvam.speak(line, lang, reactions[lang].voice); } catch (e) { warn('Voice failed', e); }
   if (audio) { res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }); return res.end(audio); }
   send(res, 200, { speak: line.text }); // the browser's own voice reads it, labelled as a stand-in
 }
@@ -90,8 +100,8 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-const booksFor = (id, credit) => (credit ? [{ title: credit.title, by: credit.author, link: credit.link }] : (books[id] ?? []).map(([slug, title, by]) => ({ title, by, link: `https://storyweaver.org.in/en/stories/${slug}` })));
-const card = ({ id, lang, title, about, lines, credit, cover }) => ({ books: booksFor(id, credit), id, lang, title, about, count: lines.length, asks: Boolean(reactions[lang].ask), credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
+const booksFor = (id, credit, next) => [...(credit ? [{ title: credit.title, by: credit.author, link: credit.link }] : []), ...(books[id] ?? next ?? []).map(([slug, title, by]) => ({ title, by, link: `https://storyweaver.org.in/en/stories/${slug}` }))];
+const card = ({ id, lang, title, about, lines, credit, cover, next }) => ({ books: booksFor(id, credit, next), id, lang, title, about, count: lines.length, asks: Boolean(reactions[lang].ask), credit, art: id.startsWith('my-') ? (cover ? `/api/cover/${id}` : '/art/book.svg') : `/art/${id.split('-')[0]}.svg` });
 const MAX_FILE = 8e6;
 async function bytesOf(req) {
   const parts = []; let n = 0;
@@ -119,6 +129,24 @@ async function api(req, res, path) {
       if (e instanceof AddError) throw new Bad(422, e.message);
       warn('Adding a story failed', e);
       throw new Bad(502, 'The story could not be read just now. Try again in a minute.');
+    }
+  }
+  if (path[0] === 'family') {
+    if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') throw new Bad(403, 'Use the Jhooth page for this.');
+    if (path[1] && req.method === 'DELETE') return send(res, 200, { gone: await forget(path[1]) });
+    if (path[1] && req.method === 'GET') { const v = await lent(path[1]); if (!v) throw new Bad(404, 'That voice has been deleted.'); return send(res, 200, { until: v.until }); }
+    if (!sarvam.hasKey()) throw new Bad(503, 'Family voices need the Sarvam connection, which is off.');
+    const q = new URL(req.url, 'http://x').searchParams;
+    try {
+      if (req.method === 'GET') return send(res, 200, ask(q.get('lang')));
+      if (req.method !== 'POST') throw new Bad(405, 'Use POST');
+      if (!allow('family', ip, 8, 600_000) || !allow('family', 'everyone', 80, 86_400_000)) throw new Bad(429, 'Too many recordings. Wait a few minutes and try again.');
+      return send(res, 201, await lend(q.get('ask'), await bytesOf(req)));
+    } catch (e) {
+      if (e instanceof Bad) throw e;
+      if (e instanceof FamilyError) throw new Bad(422, e.message);
+      warn('Family voice failed', e);
+      throw new Bad(502, 'The voice could not be copied just now. Try again in a minute.');
     }
   }
   if (path[0] === 'dictate' && req.method === 'POST') {
@@ -149,7 +177,7 @@ async function api(req, res, path) {
   if (path[0] === 'reaction' && req.method === 'GET') {
     const line = Object.hasOwn(reactions, path[1]) && Object.hasOwn(reactions[path[1]], path[2]) && reactions[path[1]][path[2]];
     if (!line?.text) throw new Bad(404, 'No such line');
-    return sendVoice(res, line, path[1]);
+    return sendVoice(res, line, path[1], new URL(req.url, 'http://x').searchParams.get('family'));
   }
   if (path[0] === 'dares' && req.method === 'GET') {
     const mine = (new URL(req.url, 'http://x').searchParams.get('mine') ?? '').split(',').slice(0, 10);
@@ -174,17 +202,18 @@ async function api(req, res, path) {
   if (!path[1]) {
     if (req.method !== 'POST') throw new Bad(405, 'Use POST');
     if (!allow('round', ip, 40, 600_000)) throw new Bad(429, 'Too many rounds. Wait a few minutes and try again.');
-    const { storyId, fresh, quick, recall, dare: dareId } = await body(req);
+    const { storyId, fresh, quick, recall, dare: dareId, family: lender } = await body(req);
     if (quick) return send(res, 201, quickRound(quick === 1));
     const trap = dareId === undefined ? null : dare(String(dareId));
     if (dareId !== undefined && !trap) throw new Bad(404, 'This challenge is not here any more. Choose a tale below.');
     const story = await find(trap?.storyId ?? storyId);
     if (!story) throw new Bad(404, 'No such story');
-    if (recall === true) return send(res, 201, recallRound(story));
+    const family = !trap && lender && await lent(String(lender)) ? String(lender) : null;
+    if (recall === true) return send(res, 201, recallRound(story, family));
     const id = randomUUID();
     const useFresh = !trap && fresh === true && allow('fresh', ip, 8, 600_000) && allow('fresh', 'everyone', 300, 86_400_000);
-    const entry = { born: Date.now(), story, round: null, dare: trap && dareId };
-    entry.ready = (trap ? Promise.resolve({ lies: trap.lies, source: 'friend' }) : chooseLies(story, useFresh)).then(({ lies, source }) => { entry.round = newRound(story, lies); entry.source = source; });
+    const entry = { born: Date.now(), story, round: null, family, dare: trap && dareId };
+    entry.ready = (trap ? Promise.resolve({ lies: trap.lies, source: 'friend' }) : chooseLies(story, useFresh, family)).then(({ lies, source }) => { entry.round = newRound(story, lies); entry.source = source; if (family) rehearse(entry); });
     rounds.set(id, entry);
     return send(res, 201, { id, lang: story.lang, title: story.title, page: story.lines.map((l) => l.text), lies: LIES_PER_ROUND, story: card(story) });
   }
@@ -196,7 +225,7 @@ async function api(req, res, path) {
   if (req.method === 'GET' && path[2] === 'voice') {
     const i = Number(path[3]);
     if (!Number.isInteger(i) || !story.lines[i]) throw new Bad(404, 'No such line');
-    return sendVoice(res, { text: round.spoken(i), tone: story.lines[i].tone }, story.lang);
+    return sendVoice(res, { text: round.spoken(i), tone: story.lines[i].tone }, story.lang, entry.family);
   }
   if (req.method !== 'POST') throw new Bad(405, 'Use POST');
   const data = await body(req);
@@ -308,6 +337,8 @@ function relay(client, entry) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  sweep();
+  setInterval(sweep, 600_000).unref();
   const port = Number(process.env.PORT) || 3000;
   server.listen(port, () => console.log(`Jhooth: http://localhost:${port}  (${sarvam.hasKey() ? 'Sarvam key found' : 'no Sarvam key: browser voice, tap and type only'})`));
 }

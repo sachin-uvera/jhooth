@@ -24,11 +24,13 @@ Read a short folk tale. The page disappears, and a smug narrator reads it back w
 
 **Say it or type it.** Call out a lie and the narrator asks, “तो फिर सच क्या है?” The microphone sign lights up and you just answer. We added this after the first two people who tried Jhooth were unsure whether to speak or type. The game now also learns how loud its own narrator is, so it stops less often when nobody has shouted.
 
-**Read on.** Each tale ends with a free StoryWeaver book to read next, in the same language.
+**Read on.** Each tale ends with a free StoryWeaver book to read next, in the same language. For a story you add yourself, the game finds the two closest in meaning on our list.
+
+**Let Nani be the liar.** Someone at home reads one sentence aloud, and the narrator tells the tales, and the lies, in their voice, in any of the game's languages. The sentence is their consent, and it has a new word in it each time, so an old recording of someone won't work. Only that browser can use the voice. It is deleted after two days, or at once with one tap.
 
 **Two players, one phone.** A red crow at one end, a green one at the other. Whoever taps first must answer.
 
-**Languages:** Hindi, English, Telugu, Kannada, Tamil, Gujarati, Odia, Marathi, Bengali and Malayalam. Marathi, Bengali and Malayalam are the newest, and we would love speakers of them to tell us what sounds wrong.
+**Languages:** Hindi, English, Telugu, Kannada, Tamil, Gujarati, Odia, Marathi, Bengali, Malayalam and Punjabi. Marathi, Bengali, Malayalam and Punjabi are the newest, and we would love speakers of them to tell us what sounds wrong.
 
 **In a hurry?** "Catch a lie in 10 seconds" plays one line, with one tap and no microphone.
 
@@ -72,6 +74,8 @@ flowchart LR
 | Saaras | Hears "Jhooth!" and your correction while the narrator is talking |
 | Translate | Tells a Hindi or added tale in English under its page, for families who share a story but not a script. Prism checks it against the page first |
 | Dictate | Writes down a story you tell aloud, half a minute at a time |
+| Content Studio (voice cloning) | Tells the tales in a family member's voice, after Saaras has heard them agree |
+| Token Factory (EmbeddingGemma) | Finds the next book to read after a story you add |
 
 ## Add a story
 
@@ -86,7 +90,7 @@ A line is a lie only if it differs from the page, which ordinary code checks. Th
 - The tales are our own short retellings of traditional folk tales.
 - Your shelf is kept in your own browser. Nobody else can see it, and there is no account.
 - The app does not save microphone audio. It passes through the server to Sarvam to be turned into text.
-- The narrator is an AI voice.
+- The narrator is an AI voice. A family voice is an AI copy, made only from a recording in which its owner agrees. Sarvam holds the copy, and the app keeps its number and the lines spoken in it until it is deleted. If Sarvam can't be reached, the app keeps trying to delete it.
 - A challenge link saves the three changed lines and two totals: how often it was played and how often it fooled someone. It does not record who played.
 - The built-in tales are recorded in `audio/`, so they keep the real narrator without a key.
 - Rounds are kept in memory, so run one server process.

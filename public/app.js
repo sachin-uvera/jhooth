@@ -4,12 +4,12 @@ import { holes, mini, place, scene, thumb } from '/puzzle.js';
 import { checked, missing, played } from '/shelf.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['home', 'add', 'quick', 'lie', 'dare', 'read', 'recall', 'listen', 'pakka', 'verdict', 'reveal'];
+const SCREENS = ['home', 'add', 'quick', 'lie', 'dare', 'family', 'read', 'recall', 'listen', 'pakka', 'verdict', 'reveal'];
 const player = new Audio();
 let game = null, stories = [], live = false, mic = null, playToken = 0, lying = false, duel = false;
 
 // The same words as in lib/game.js: a test keeps the two in step.
-const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b|ಸುಳ್ಳ|[ಜಝ]ೂ[ಟಠತಥ]|అబద్ధ|అబద్ద|[జఝ]ూ[టఠతథ]|खोट[ंेा]|মিথ্য|[জঝ][ুূ][টঠত]|നുണ|കള്ളം|[ജഝ]ൂ[ടഠതഥ]|பொய்|ஜூ[டத]|ମିଛ|[જઝ][ુૂ][ઠટતથ]|ખોટ[ુાી]|[ଜଝ][ୁୂ][ଟଠତ])/i;
+const CALL = /(झू[ठट]|jh?oo?th?(?![a-z])|\bliar?\b|\blies?\b|ಸುಳ್ಳ|[ಜಝ]ೂ[ಟಠತಥ]|అబద్ధ|అబద్ద|[జఝ]ూ[టఠతథ]|खोट[ंेा]|মিথ্য|[জঝ][ুূ][টঠত]|നുണ|കള്ളം|[ജഝ]ൂ[ടഠതഥ]|பொய்|ஜூ[டத]|ମିଛ|[જઝ][ુૂ][ઠટતથ]|ખોટ[ુાી]|[ଜଝ][ୁୂ][ଟଠତ]|[ਜਝ][ੁੂ][ਟਠਤਥ])/i;
 // While someone talks, झूठ is often first heard as जो, जोर, चूट or "Juk". Only trusted while the narrator is on hold for them.
 const NEARLY = /(^|\s)([झजच][ूोु]\S*|j[hou]\S*)[\s।.,!]*$/i;
 const NOT_A_CLAIM = /^(पक्का|pakka|are you sure|sure|हाँ|हां|haan|yes|yeah|है|hai|\s|[?!।.,])*$/i;
@@ -40,6 +40,8 @@ const guard = (fn) => async (...a) => { try { notice(); await fn(...a); } catch 
 async function say(path, lang) {
   const token = ++playToken;
   let res;
+  // Only the tales are told in the family voice, not a friend's challenge or the ten-second game.
+  if (family && game?.lent && path.startsWith('reaction/')) path += `?family=${family.id}`;
   try { res = await fetch(`/api/${path}`); } catch { throw new Error('No connection. Check your internet, then try again.'); }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'The narrator lost their voice. Try again.');
   if (token !== playToken) return false;
@@ -186,10 +188,10 @@ function heard({ type, text }) {
 async function choose(story, dare) {
   const fresh = $('fresh').checked;
   music(false);
-  const r = await call('rounds', dare ? { dare } : { storyId: story.id, fresh }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
+  const r = await call('rounds', dare ? { dare } : { storyId: story.id, fresh, family: family?.id }).catch((e) => { music(['home', 'add'].includes(document.body.dataset.screen)); throw e; });
   ear = newEar();
   story = r.story;
-  game = { ...r, dare, line: 0, phase: 'reading', lineStart: 0, race: duel && { Red: 0, Green: 0 }, by: {} };
+  game = { ...r, dare, lent: !dare, line: 0, phase: 'reading', lineStart: 0, race: duel && { Red: 0, Green: 0 }, by: {} };
   document.body.classList.toggle('duel', duel);
   $('duelNote').hidden = !duel;
   $('voiceNote').hidden = !live || duel;
@@ -473,8 +475,8 @@ function shelve() {
 }
 async function recall(story) {
   hush(); music(false); unlockSound(); lying = duel = false;
-  const r = await call('rounds', { storyId: story.id, recall: true });
-  const g = game = { ...r, phase: 'recall', line: 0, right: 0, lineStart: 0 };
+  const r = await call('rounds', { storyId: story.id, recall: true, family: family?.id });
+  const g = game = { ...r, lent: true, phase: 'recall', line: 0, right: 0, lineStart: 0 };
   scene(story.art, 'playing');
   document.body.classList.toggle('solid', !!(board && moving && board.lose(story.art, holes())));
   document.body.classList.remove('asking');
@@ -650,6 +652,96 @@ async function traps() {
   }));
 }
 
+/* ---- A voice from the family ---- */
+let family = null, sentence = null, reel = null;
+const heardIt = (t) => { $('familyState').textContent = t; };
+function borrow(f) {
+  family = f;
+  try { if (f) localStorage.setItem('family', JSON.stringify(f)); else localStorage.removeItem('family'); } catch { /* private window: it lasts until the page closes */ }
+  $('familyOn').hidden = !f;
+  $('familyStart').textContent = f ? 'Change the family voice' : 'Use a family voice';
+  if (f) $('familyUntil').textContent = `Someone in your family is telling the tales now. Their voice will be deleted on ${dayName(f.until)}, or as soon as you ask.`;
+}
+async function newSentence() {
+  const lang = $('familyHi').checked ? 'hi-IN' : 'en-IN';
+  sentence = null;
+  const s = await call(`family?lang=${lang}`);
+  if (lang !== ($('familyHi').checked ? 'hi-IN' : 'en-IN')) return; // changed while we asked
+  sentence = s;
+  $('sentence').textContent = s.text;
+  $('sentence').lang = lang.slice(0, 2);
+}
+$('familyStart').onclick = guard(async () => { lying = duel = false; heardIt(''); await newSentence(); show('family', 'familyTitle'); music(false); });
+$('familyHi').onchange = $('familyEn').onchange = guard(newSentence);
+$('familyBack').onclick = () => { if (reel) { reel.dropped = true; reel.stop(); } return goHome(); };
+$('familyDelete').onclick = guard(async () => {
+  $('familyDelete').disabled = true;
+  try {
+    const res = await fetch(`/api/family/${family.id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('The voice could not be deleted. Try again.');
+    const { gone } = await res.json();
+    borrow(null);
+    notice(gone ? 'The family voice is deleted.' : 'The family voice is switched off. Sarvam did not answer, so we will keep trying to delete its copy.');
+  } finally { $('familyDelete').disabled = false; }
+});
+/** Sarvam's voice copy takes WAV, and browsers record WebM or MP4. */
+async function toWav(blob) {
+  const { length, sampleRate, ...sound } = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await blob.arrayBuffer()).then((b) => ({ length: b.length, sampleRate: b.sampleRate, left: b.getChannelData(0) }));
+  const v = new DataView(new ArrayBuffer(44 + length * 2)), put = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  put(0, 'RIFF'); v.setUint32(4, 36 + length * 2, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); put(36, 'data'); v.setUint32(40, length * 2, true);
+  sound.left.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  return new Blob([v], { type: 'audio/wav' });
+}
+$('familyRecord').onclick = guard(async () => {
+  if (reel) return reel.stop();
+  if (!$('familyYes').checked) { heardIt('The person whose voice it is must tick the box first.'); return $('familyYes').focus(); }
+  if (!sentence) await newSentence();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return heardIt('This browser cannot record.');
+  let stream;
+  $('familyRecord').disabled = true;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); }
+  catch { return heardIt('The microphone is blocked. Allow it in your browser settings.'); }
+  finally { $('familyRecord').disabled = false; }
+  const parts = [], end = Date.now() + 25_000, r = reel = new MediaRecorder(stream), asked = sentence;
+  const left = () => { const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) r.stop(); else $('familyRecord').textContent = `I have read it (${s})`; };
+  const clock = setInterval(left, 500), locks = [$('familyHi'), $('familyEn'), $('familyYes')];
+  locks.forEach((x) => { x.disabled = true; });
+  r.ondataavailable = (e) => parts.push(e.data);
+  r.onstop = async () => {
+    clearInterval(clock);
+    stream.getTracks().forEach((t) => t.stop());
+    reel = null;
+    $('familyRecord').textContent = 'Record';
+    locks.forEach((x) => { x.disabled = false; });
+    if (r.dropped) return;
+    $('familyRecord').disabled = $('familyBack').disabled = true;
+    heardIt('The narrator is learning the voice. This can take half a minute…');
+    try {
+      const res = await fetch(`/api/family?ask=${asked.ask}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: await toWav(new Blob(parts)) }), made = await res.json();
+      if (!res.ok) throw new Error(made.error);
+      const old = family;
+      borrow(made);
+      if (old) fetch(`/api/family/${old.id}`, { method: 'DELETE' }).catch(() => {}); // it is deleted after two days in any case
+      heardIt('');
+      $('familyYes').checked = false;
+      await goHome();
+      notice('The narrator has the family voice now. Choose a tale.');
+    } catch (e) {
+      heardIt(e instanceof TypeError ? 'No connection. Check your internet, then try again.' : e.name === 'EncodingError' ? 'That recording could not be used. Try again.' : e.message);
+      if (/too old/.test(e.message)) await newSentence().catch(() => {});
+    } finally { $('familyRecord').disabled = $('familyBack').disabled = false; }
+  };
+  r.start();
+  left();
+  heardIt('Read the sentence now, in your normal voice.');
+});
+async function stillLent() {
+  let f; try { f = JSON.parse(localStorage.getItem('family')); } catch { /* private window */ }
+  borrow(f?.until > Date.now() ? f : null);
+  if (family) await call(`family/${family.id}`).catch((e) => { if (/deleted/.test(e.message)) borrow(null); });
+}
+
 /* ---- Adding stories ---- */
 // CC BY asks us to name the makers, link the source and licence, and say what we changed.
 function credit(c) {
@@ -663,7 +755,7 @@ function credit(c) {
 const mine = () => { try { return JSON.parse(localStorage.getItem('stories')) ?? []; } catch { return []; } };
 async function list() {
   ({ stories, live } = await call(`stories?mine=${mine().join(',')}`));
-  $('fresh').closest('label').hidden = $('lieStart').hidden = !live;
+  $('fresh').closest('label').hidden = $('lieStart').hidden = $('familyStart').hidden = !live;
   const tile = (picture, title, about, lang, onclick) => {
     const b = document.createElement('button');
     b.append(picture, Object.assign(document.createElement('b'), { textContent: title, lang }), Object.assign(document.createElement('span'), { textContent: about }));
@@ -770,6 +862,7 @@ guard(async () => {
   scene(first, 'whole');
   table();
   traps().catch(() => {});
+  await stillLent();
   const dare = new URLSearchParams(location.search).get('dare');
   if (dare) await choose(null, dare).catch((e) => { history.replaceState(null, '', '/'); throw e; });
 })();

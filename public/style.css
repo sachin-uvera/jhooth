@@ -44,7 +44,7 @@ body:not([data-screen=home], [data-screen=add]) #music { display: none; }
 #stories span { font-size: 1rem; font-weight: 400; }
 #stories button:hover b { color: var(--rani); }
 .check { display: flex; gap: .7rem; align-items: center; margin-top: 1rem; min-height: 2.75rem; cursor: pointer; }
-.check input { width: 1.4rem; height: 1.4rem; accent-color: var(--rani); }
+.check input { flex: none; width: 1.4rem; height: 1.4rem; accent-color: var(--rani); }
 #page { margin: 1rem 0; font-size: 1.25rem; line-height: 1.65; }
 #page p { margin: 0 0 .35rem; }
 #page #english { margin-top: 1rem; padding-top: 1rem; border-top: 3px solid var(--line); font-size: 1.125rem; line-height: 1.5; }
@@ -88,6 +88,13 @@ label { font-weight: 700; }
   #pakka .small { margin-top: .3rem; }
   #pakka .row { margin-top: .5rem; }
 }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+legend { font-weight: 700; padding: 0; }
+fieldset .check { margin-top: .2rem; }
+#sentence { margin: .6rem 0 0; padding: 1rem 1.2rem; border: 3px solid var(--indigo); border-radius: .4rem; font-size: 1.35rem; line-height: 1.55; }
+#familyState { font-weight: 700; margin: 1rem 0 0; }
+#familyOn { margin-bottom: 1.25rem; padding: 1rem 0 0; border-top: 3px solid var(--line); }
+#familyOn p { margin: 0 0 .7rem; }
 #addForm label { display: block; margin-top: 1rem; }
 #text { resize: vertical; }
 #home .row { margin-bottom: 1.25rem; }
