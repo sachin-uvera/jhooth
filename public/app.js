@@ -734,7 +734,7 @@ $('familyRecord').onclick = guard(async () => {
   };
   r.start();
   left();
-  heardIt('Read the sentence now, in your normal voice.');
+  heardIt('Recording. Read the sentence aloud now, in your normal voice.');
 });
 async function stillLent() {
   let f; try { f = JSON.parse(localStorage.getItem('family')); } catch { /* private window */ }
